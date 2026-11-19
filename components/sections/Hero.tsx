@@ -3,12 +3,17 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { ArrowUpRight, MoveDown } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SURVEY_URL } from "@/lib/links";
 import { HeroStudy } from "@/components/studio/HeroStudy";
 import { Magnetic } from "@/components/ui/MagneticButton";
+import type { ShapesProgress } from "@/components/studio/BrandShapes";
+
+// three.js is heavy and browser-only, so the brand shapes load after the hero copy.
+const BrandShapes = dynamic(() => import("@/components/studio/BrandShapes").then((m) => m.BrandShapes), { ssr: false });
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -37,6 +42,7 @@ function whenIntroDone(run: () => void): () => void {
 export function Hero() {
   const heroRef = useRef<HTMLElement>(null);
   const branchRef = useRef<HTMLDivElement>(null);
+  const shapesProgress = useRef<ShapesProgress>({ value: 0 });
 
   useEffect(() => {
     const scope = heroRef.current;
@@ -105,6 +111,9 @@ export function Hero() {
         });
 
         // 6. animations movement duration
+        // The 3D brand shapes turn and pull apart across the whole pinned scroll.
+        master.fromTo(shapesProgress.current, { value: 0 }, { value: 1, duration: 5.5, ease: "none" }, 0);
+
         // Act 1: Plant unfurls on the right
         if (branch) {
           master.fromTo(
@@ -188,6 +197,7 @@ export function Hero() {
         </div>
       </div>
       <HeroStudy />
+      <BrandShapes progress={shapesProgress} />
       <div ref={branchRef} className="hero-growing-branch" aria-hidden="true">
         <Image
           src="/images/drawings/branch.svg"
