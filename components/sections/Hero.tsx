@@ -10,7 +10,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SURVEY_URL } from "@/lib/links";
 import { HeroStudy } from "@/components/studio/HeroStudy";
 import { Magnetic } from "@/components/ui/MagneticButton";
-import type { ShapesProgress } from "@/components/studio/BrandShapes";
 
 // three.js is heavy and browser-only, so the brand shapes load after the hero copy.
 const BrandShapes = dynamic(() => import("@/components/studio/BrandShapes").then((m) => m.BrandShapes), { ssr: false });
@@ -42,7 +41,6 @@ function whenIntroDone(run: () => void): () => void {
 export function Hero() {
   const heroRef = useRef<HTMLElement>(null);
   const branchRef = useRef<HTMLDivElement>(null);
-  const shapesProgress = useRef<ShapesProgress>({ value: 0 });
 
   useEffect(() => {
     const scope = heroRef.current;
@@ -111,8 +109,8 @@ export function Hero() {
         });
 
         // 6. animations movement duration
-        // The 3D brand shapes turn and pull apart across the whole pinned scroll.
-        master.fromTo(shapesProgress.current, { value: 0 }, { value: 1, duration: 5.5, ease: "none" }, 0);
+        // Brand shapes are NOT on this timeline. They own a pin+scrub with
+        // end: "max", so the canvas stays put until the page cannot scroll.
 
         // Act 1: Plant unfurls on the right
         if (branch) {
@@ -197,7 +195,7 @@ export function Hero() {
         </div>
       </div>
       <HeroStudy />
-      <BrandShapes progress={shapesProgress} />
+      <BrandShapes />
       <div ref={branchRef} className="hero-growing-branch" aria-hidden="true">
         <Image
           src="/images/drawings/branch.svg"

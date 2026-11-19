@@ -2,21 +2,19 @@
 
 // The Good'Ai brand shapes, built in three.js: the nested terracotta arches,
 // the soft terracotta blob, the olive half-domes and the thin ring from the
-// social kit. At rest it reads as the flat brand graphic. Scrolling the pinned
-// hero turns it, so the layers pull apart and show their depth.
+// social kit. At rest it reads as the flat brand graphic.
 //
-// Decorative only: the canvas is hidden from assistive tech and never takes
-// pointer events. Colours come from the site's CSS tokens.
+// Scroll is the ScrollStory pin hack: pin + scrub, pinSpacing false, endTrigger
+// on the last page section. The canvas stays put until the rest of the page's
+// ScrollTriggers have finished. No duration math — progress is the pin's
+// progress. Decorative only: hidden from assistive tech, no pointer events.
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-export type ShapesProgress = { value: number };
-
-type Props = {
-  /** 0 to 1, driven by the hero's scroll timeline. Read every frame. */
-  progress?: { current: ShapesProgress };
-};
+gsap.registerPlugin(ScrollTrigger);
 
 const ARCH_COUNT = 6;
 const BASELINE = -4.55;
@@ -53,7 +51,7 @@ function archShape(outer: number, inner: number, leg: number) {
   return shape;
 }
 
-export function BrandShapes({ progress }: Props) {
+export function BrandShapes() {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -209,12 +207,15 @@ export function BrandShapes({ progress }: Props) {
       pointer.ty = (event.clientY / window.innerHeight) * 2 - 1;
     };
 
+    // 0 → 1 is the pin's own progress. Scrub writes this; we do not tween it.
+    const scroll = { value: 0 };
+
     let introStart = 0;
     const draw = (now: number) => {
       const time = now / 1000;
       if (!introStart) introStart = now;
       const intro = reduceMotion ? 1 : clamp01((now - introStart) / 2200);
-      const turn = reduceMotion ? 0 : easeInOut(clamp01(progress?.current.value ?? 0));
+      const turn = reduceMotion ? 0 : easeInOut(clamp01(scroll.value));
 
       pointer.x = lerp(pointer.x, pointer.tx, 0.06);
       pointer.y = lerp(pointer.y, pointer.ty, 0.06);
@@ -291,13 +292,48 @@ export function BrandShapes({ progress }: Props) {
 
     resize();
     host.dataset.ready = "true";
+    document.documentElement.dataset.shapes = "ready";
+
+    const media = gsap.matchMedia();
     if (!reduceMotion) {
+      media.add("(min-width: 761px)", () => {
+        const hero = host.closest(".hero") ?? document.querySelector<HTMLElement>(".hero") ?? host;
+        // pinReparent lifts the canvas to body so it outlasts the hero's own pin.
+        // end: "max" = stay pinned until the page cannot scroll. No duration.
+        const trigger = ScrollTrigger.create({
+          trigger: hero,
+          start: "top top",
+          end: "max",
+          pin: host,
+          pinSpacing: false,
+          pinReparent: true,
+          scrub: true,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          refreshPriority: 1,
+          onUpdate: (self) => {
+            scroll.value = self.progress;
+            host.dataset.progress = self.progress.toFixed(3);
+          },
+          onToggle: (self) => {
+            host.classList.toggle("is-pinned", self.isActive);
+          },
+        });
+        requestAnimationFrame(() => ScrollTrigger.refresh());
+        return () => {
+          trigger.kill();
+          host.classList.remove("is-pinned");
+          delete host.dataset.progress;
+          scroll.value = 0;
+        };
+      });
       window.addEventListener("pointermove", onPointerMove, { passive: true });
       document.addEventListener("visibilitychange", wake);
       wake();
     }
 
     return () => {
+      media.revert();
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       viewObserver.disconnect();
@@ -308,8 +344,9 @@ export function BrandShapes({ progress }: Props) {
       renderer.forceContextLoss();
       renderer.domElement.remove();
       delete host.dataset.ready;
+      delete document.documentElement.dataset.shapes;
     };
-  }, [progress]);
+  }, []);
 
   return <div ref={hostRef} className="brand-shapes" aria-hidden="true" />;
 }
