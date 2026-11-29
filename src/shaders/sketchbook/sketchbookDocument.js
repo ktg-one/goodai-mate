@@ -26,6 +26,10 @@ body>.wash{display:block}
 #sketchbook .sb-caption.live{animation:none!important}
 #sketchbook .sb-hint,#sketchbook .zoom-read{font-family:var(--font)!important}
 @media(max-width:640px){#sketchbook{padding:4px 0}#sketchbook .sb-wrap{gap:5px;width:100%;margin-inline:0}#sketchbook .sb-3d{max-width:100%}#sketchbook .sb-captions{min-height:44px!important;height:44px!important}#sketchbook .sb-caption{font-size:15px!important}}
+/* B2X: the book leans toward the cursor and its 3D edges paint over the words
+   under it. The rows below the stage ride above the book layer so its frame
+   can never cover them. */
+#sketchbook .sb-captions,#sketchbook .sb-tools,#sketchbook .sb-hint{position:relative!important;z-index:90!important}
 </style>`;
 
 // The frame never scrolls itself, so wheel input over it would scroll the host

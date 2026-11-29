@@ -181,3 +181,14 @@ test("S5 /demo title: page metadata matches not-found, and the route still calls
   assert.match(demoSource, /title:\s*"Page not found"/);
   assert.match(notFoundSource, /title:\s*"Page not found"/);
 });
+
+test("Motion audit B1-B4: one tab stop per service row, no sideways scroll, sketchbook focus order", () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+  const services = read("../components/sections/ServicesList.tsx");
+  assert.match(services, /m\.create\(Link\)/, "B4: motion props live on the link, not a wrapper div");
+  assert.ok(!/<m\.div[^>]*key=\{service\.slug\}/.test(services), "B4: no animated wrapper around each service row");
+  assert.match(read("../app/globals.css"), /html,\s*body\s*\{\s*overflow-x:\s*clip;/, "B3: html/body clip horizontal overflow");
+  assert.match(read("../components/studio/PerthSketchbook.tsx"), /perth-sketchbook-skip"\)\?\.focus\(\)/, "B1: Skip button takes first focus");
+  assert.match(read("../src/shaders/sketchbook/Sketchbook.tsx"), /tabIndex=\{-1\}/, "B1: sketchbook iframe is not a tab stop");
+  assert.match(read("../src/shaders/sketchbook/sketchbookDocument.js"), /\.sb-captions,#sketchbook \.sb-tools,#sketchbook \.sb-hint\{position:relative!important;z-index:90!important\}/, "B2X: caption rows ride above the book");
+});
