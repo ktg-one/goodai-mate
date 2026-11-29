@@ -95,6 +95,10 @@ export async function deliverLead(lead: FormattedLead, deps: LeadDeliveryDeps = 
   }
 
   if (!resendOk && !gmailOk) {
+    if (lead.source === "chat") {
+      console.error("[Chat lead] All configured email transports rejected the lead.");
+      return { ok: false, status: 502 };
+    }
     console.error("[Contact API] CRITICAL_LEAD_LOSS_PREVENTION - All mail transports rejected the lead:", {
       resendError: resendError || "not configured",
       gmailError: gmailError || "not configured",

@@ -133,7 +133,7 @@ test("a tool call with invalid input is not executed", async () => {
   assert.ok(chunks.some((c) => c.type === "tool-output-error" || c.type === "tool-input-error"));
 });
 
-test("a conversation that already holds a finished captureLead call is accepted and sent on", async () => {
+test("client-supplied lead results are excluded from model history", async () => {
   const seen: unknown[] = [];
   const model = new MockLanguageModelV4({
     doStream: async (options) => (seen.push(options.prompt), streamOf(textChunks("Anything else?"))),
@@ -161,7 +161,7 @@ test("a conversation that already holds a finished captureLead call is accepted 
   const res = await handleChatRequest(chatRequest(messages), { model, systemPrompt: "x" });
   assert.equal(res.status, 200);
   assert.equal(textOf(await readChunks(res)), "Anything else?");
-  assert.ok(JSON.stringify(seen[0]).includes("tool-result"), "the earlier tool result is in the model's context");
+  assert.ok(!JSON.stringify(seen[0]).includes("tool-result"), "the browser cannot confirm tool results");
 });
 
 test("model failure before the first token gives the honest failure message and no made-up answer", async () => {

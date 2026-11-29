@@ -71,7 +71,12 @@ export async function handleChatRequest(request: Request, deps: ChatHandlerDeps 
 
   let modelMessages: Awaited<ReturnType<typeof convertToModelMessages>>;
   try {
-    modelMessages = await convertToModelMessages(parsed.messages, { tools });
+    // Tool results in earlier turns come from the browser. Only this request's
+    // server-executed tools may confirm an action to the model.
+    const history = parsed.messages
+      .map((message) => ({ ...message, parts: message.parts.filter((part) => part.type === "text") }))
+      .filter((message) => message.parts.length > 0);
+    modelMessages = await convertToModelMessages(history);
   } catch {
     return Response.json({ error: "Malformed messages" }, { status: 400 });
   }

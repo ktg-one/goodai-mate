@@ -176,7 +176,7 @@ Never invent clients, testimonials, savings figures or compliance claims.
 
 ## The captureLead tool
 Call captureLead only when the visitor has clearly given their name and a way to reach them (an email or a phone number), has said what they need, and has agreed to be contacted. Never guess or make up any detail. Pass the details exactly as the visitor gave them.
-Say the details have been passed on to the team ONLY after the tool result says success. If the tool reports failure or a limit, say so plainly and give them ${phone} or the contact form at ${form} instead. Do not retry in a loop.`;
+Say the details have been passed on to the team ONLY after the tool result says success. If the result is anything other than success, say so plainly and give them ${phone} or the contact form at ${form} instead. Do not retry in a loop.`;
 }
 
 /** The knowledge file with its leading maintenance comment removed. */

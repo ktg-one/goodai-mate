@@ -59,20 +59,20 @@ test("a delivery that throws is reported as a failure", async () => {
 
 test("rate limit: more than the per-IP cap is refused and nothing more is sent", async () => {
   let sent = 0;
-  const t = createCaptureLeadTool({ rateKey: "same-ip", deliver: async () => (sent++, { ok: true }) });
-  for (let i = 0; i < LEADS_PER_WINDOW; i++) assert.deepEqual(await run(t, good), { status: "success" });
-  assert.deepEqual(await run(t, good), { status: "failed", reason: "rate_limited" });
+  const send = () => run(createCaptureLeadTool({ rateKey: "same-ip", deliver: async () => (sent++, { ok: true }) }), good);
+  for (let i = 0; i < LEADS_PER_WINDOW; i++) assert.deepEqual(await send(), { status: "success" });
+  assert.deepEqual(await send(), { status: "failed", reason: "rate_limited" });
   assert.equal(sent, LEADS_PER_WINDOW);
   // A different visitor is not affected.
   const other = createCaptureLeadTool({ rateKey: "other-ip", deliver: async () => (sent++, { ok: true }) });
   assert.deepEqual(await run(other, good), { status: "success" });
 });
 
-test("dry run: reports success, logs, and sends nothing", async () => {
+test("dry run: reports a simulation, logs, and sends nothing", async () => {
   const logs: string[] = [];
   let sent = 0;
   const t = createCaptureLeadTool({ rateKey: "k4", dryRun: true, log: (m) => logs.push(m), deliver: async () => (sent++, { ok: true }) });
-  assert.deepEqual(await run(t, good), { status: "success" });
+  assert.deepEqual(await run(t, good), { status: "dry_run" });
   assert.equal(sent, 0);
   assert.equal(logs.length, 1);
   assert.ok(!logs[0].includes("sam@example.invalid"), "dry-run log must not print visitor details");

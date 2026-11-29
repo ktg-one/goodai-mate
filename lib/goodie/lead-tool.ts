@@ -18,7 +18,7 @@ export const captureLeadInput = z.object({
     .string()
     .trim()
     .max(200)
-    .refine((v) => EMAIL_RE.test(v) || PHONE_RE.test(v), "Must be an email address or a phone number.")
+    .refine((v) => EMAIL_RE.test(v) || (PHONE_RE.test(v) && v.replace(/\D/g, "").length >= 6), "Must be an email address or a phone number.")
     .describe("The visitor's email address or phone number, exactly as they gave it."),
   need: z.string().trim().min(1).max(1000).describe("What the visitor needs, in their own words."),
   preferredTime: z.string().trim().max(200).optional().describe("When they would like to be contacted, if they said."),
@@ -26,10 +26,10 @@ export const captureLeadInput = z.object({
 export type CaptureLeadInput = z.infer<typeof captureLeadInput>;
 
 export type CaptureLeadResult =
-  | { status: "success" }
+  | { status: "success" | "dry_run" }
   | { status: "failed"; reason: "rate_limited" | "delivery_failed" };
 
-/** CHAT_LEAD_DRY_RUN=1 makes the tool log and report success without sending any email or webhook. Off by default. */
+/** CHAT_LEAD_DRY_RUN=1 makes the tool log a simulation without sending any email or webhook. Off by default. */
 export const isLeadDryRun = (env: Record<string, string | undefined> = process.env) => env.CHAT_LEAD_DRY_RUN === "1";
 
 export interface CaptureLeadOptions {
@@ -45,31 +45,37 @@ export interface CaptureLeadOptions {
 export function createCaptureLeadTool(options: CaptureLeadOptions) {
   const deliver = options.deliver ?? deliverLead;
   const log = options.log ?? console.info;
+  let delivery: Promise<CaptureLeadResult> | undefined;
   return tool({
     description:
       "Pass a visitor's details to the Good'Ai team so they get back to the visitor. Call it only after the visitor has " +
       "clearly given their name and an email or phone number, said what they need, and agreed to be contacted. " +
       "Never invent or guess any field.",
     inputSchema: captureLeadInput,
-    execute: async (input): Promise<CaptureLeadResult> => {
-      const limited = rateLimit(options.rateKey, { limit: options.limit ?? LEADS_PER_WINDOW, windowMs: LEAD_WINDOW_MS });
-      if (!limited.ok) return { status: "failed", reason: "rate_limited" };
-
-      if (options.dryRun) {
-        log("[Chat lead] Dry run: lead accepted but nothing was sent.");
-        return { status: "success" };
-      }
-
-      try {
-        const note = [`Needs: ${input.need}`, input.preferredTime ? `Preferred time: ${input.preferredTime}` : ""]
-          .filter(Boolean)
-          .join("\n");
-        const lead = formatLeadPayload({ name: input.name, contact: input.contact, note, source: "chat" });
-        const result = await deliver(lead);
-        return result.ok ? { status: "success" } : { status: "failed", reason: "delivery_failed" };
-      } catch {
-        return { status: "failed", reason: "delivery_failed" };
-      }
+    execute: (input) => {
+      delivery ??= capture(input);
+      return delivery;
     },
   });
+
+  async function capture(input: CaptureLeadInput): Promise<CaptureLeadResult> {
+    const limited = rateLimit(options.rateKey, { limit: options.limit ?? LEADS_PER_WINDOW, windowMs: LEAD_WINDOW_MS });
+    if (!limited.ok) return { status: "failed", reason: "rate_limited" };
+
+    if (options.dryRun) {
+      log("[Chat lead] Dry run: lead accepted but nothing was sent.");
+      return { status: "dry_run" };
+    }
+
+    try {
+      const note = [`Needs: ${input.need}`, input.preferredTime ? `Preferred time: ${input.preferredTime}` : ""]
+        .filter(Boolean)
+        .join("\n");
+      const lead = formatLeadPayload({ name: input.name, contact: input.contact, note, source: "chat" });
+      const result = await deliver(lead);
+      return result.ok ? { status: "success" } : { status: "failed", reason: "delivery_failed" };
+    } catch {
+      return { status: "failed", reason: "delivery_failed" };
+    }
+  }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 import { m, useReducedMotion } from "framer-motion";
@@ -284,7 +285,7 @@ function PrivateAiChatSection({ voiceReplyOn }: { voiceReplyOn: boolean }) {
             {busy ? <Square fill="currentColor" /> : <ArrowUp />}
           </PromptInputSubmit>
         </PromptInput>
-        <p className="gd-fineprint">Keep passwords and card numbers out of it.</p>
+        <p className="gd-fineprint">AI providers process chat messages. Keep passwords and card numbers out of it. <Link href="/privacy" className="underline">Privacy policy</Link></p>
       </div>
     </section>
   );
