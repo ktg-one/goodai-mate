@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { getPublishedPostBySlug, getPublishedPosts } from "@/lib/instatic";
-import { parseBlocks, parseInline, type Block } from "@/lib/blog-markdown";
+import { parseBlocks } from "@/lib/blog-markdown";
+import { WavyRule, renderBlocks } from "@/lib/blog-render";
 import { SURVEY_URL } from "@/lib/links";
 import { ogDefaults, twitterDefaults } from "@/lib/seo";
 
@@ -41,136 +41,6 @@ export async function generateMetadata({ params }: Props) {
       description,
     },
   };
-}
-
-function WavyRule() {
-  return (
-    <div className="blog-wavy-divider blog-hr" role="separator">
-      <svg viewBox="0 0 600 28" fill="none" preserveAspectRatio="none" aria-hidden="true">
-        <path
-          d="M0 8 C 75 2, 150 15, 225 8 C 300 1, 375 15, 450 8 C 525 1, 565 13, 600 7"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-        />
-        <path
-          d="M0 16 C 80 22, 160 9, 240 16 C 320 23, 400 10, 480 16 C 540 21, 575 12, 600 15"
-          stroke="currentColor"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-          className="wave-accent"
-        />
-        <path
-          d="M40 23 C 130 18, 210 26, 300 22 C 390 18, 470 25, 560 21"
-          stroke="currentColor"
-          strokeWidth="0.9"
-          strokeLinecap="round"
-          opacity="0.45"
-        />
-      </svg>
-    </div>
-  );
-}
-
-function renderInline(text: string): ReactNode[] {
-  return parseInline(text).map((node, key) => {
-    switch (node.type) {
-      case "text":
-        return node.text;
-      case "strong":
-        return <strong key={key}>{node.text}</strong>;
-      case "em":
-        return <em key={key}>{node.text}</em>;
-      case "code":
-        return <code key={key}>{node.text}</code>;
-      case "link":
-        return node.external ? (
-          <a key={key} href={node.href} target="_blank" rel="noopener noreferrer">
-            {node.text}
-          </a>
-        ) : (
-          <Link key={key} href={node.href || "/contact"}>
-            {node.text}
-          </Link>
-        );
-    }
-  });
-}
-
-function renderBlocks(blocks: Block[]): ReactNode[] {
-  return blocks.map((block, i) => {
-    switch (block.type) {
-      case "p":
-        return <p key={i}>{renderInline(block.text)}</p>;
-      case "h2":
-        return <h2 key={i}>{renderInline(block.text)}</h2>;
-      case "h3":
-        return <h3 key={i}>{renderInline(block.text)}</h3>;
-      case "h4":
-        return <h4 key={i}>{renderInline(block.text)}</h4>;
-      case "quote":
-        return <blockquote key={i}>{renderInline(block.text)}</blockquote>;
-      case "code":
-        return (
-          <pre key={i}>
-            <code>{block.text}</code>
-          </pre>
-        );
-      case "rule":
-        return <WavyRule key={i} />;
-      case "ul":
-        return (
-          <ul key={i}>
-            {block.items.map((item, j) => (
-              <li key={`${i}-${j}`}>{renderInline(item)}</li>
-            ))}
-          </ul>
-        );
-      case "ol":
-        return (
-          <ol key={i}>
-            {block.items.map((item, j) => (
-              <li key={`${i}-${j}`}>{renderInline(item)}</li>
-            ))}
-          </ol>
-        );
-      case "table":
-        return (
-          <div key={i} className="blog-table-wrap">
-            <table className="blog-table">
-              {block.head && (
-                <thead>
-                  <tr>
-                    {block.head.map((cell, j) => (
-                      <th key={`${i}-${j}`}>{renderInline(cell)}</th>
-                    ))}
-                  </tr>
-                </thead>
-              )}
-              {block.rows.length > 0 && (
-                <tbody>
-                  {block.rows.map((row, r) => (
-                    <tr key={`${i}-${r}`}>
-                      {row.map((cell, j) => (
-                        <td key={`${i}-${r}-${j}`}>{renderInline(cell)}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              )}
-            </table>
-          </div>
-        );
-      case "image":
-        return (
-          <figure key={i} className="blog-figure">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={block.src} alt={block.alt || "Blog illustration"} loading="lazy" />
-            {block.alt && <figcaption>{block.alt}</figcaption>}
-          </figure>
-        );
-    }
-  });
 }
 
 export default async function BlogPostPage({ params }: Props) {

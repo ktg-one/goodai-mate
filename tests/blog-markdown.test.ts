@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { parseBlocks, parseInline } from "../lib/blog-markdown.ts";
+import { renderBlocks } from "../lib/blog-render.ts";
 
 const parse = (md: string, title = "Some Title") => parseBlocks(md, title);
 
@@ -92,19 +95,19 @@ test("no non-empty line is ever dropped", () => {
   for (const l of lines) assert.ok(text.includes(l), `lost ${l}`);
 });
 
-// Safety: the parser returns raw text; React escapes it. Render the way the page does.
+// Safety: the parser returns raw text; React escapes it. Render through the same renderBlocks the
+// blog page uses (lib/blog-render.ts), not a copy, so a regression in the page renderer is caught here.
 function html(md: string): string {
-  const out = parseBlocks(md, "T").map((b, i) => {
-    if (b.type !== "p" && b.type !== "h2" && b.type !== "quote") return null;
-    const kids = parseInline(b.text).map((n, j) =>
-      n.type === "link"
-        ? createElement("a", { key: j, href: n.href }, n.text)
-        : createElement(n.type === "text" ? "span" : n.type, { key: j }, n.text),
-    );
-    return createElement(b.type === "quote" ? "blockquote" : b.type, { key: i }, ...kids);
-  });
-  return renderToStaticMarkup(createElement("div", null, ...out));
+  return renderToStaticMarkup(createElement("div", null, ...renderBlocks(parseBlocks(md, "T"))));
 }
+
+test("the blog renderer never injects raw HTML", () => {
+  const src = readFileSync(fileURLToPath(new URL("../lib/blog-render.ts", import.meta.url)), "utf8");
+  assert.ok(!/dangerouslySetInnerHTML|innerHTML|__html/.test(src), "raw HTML injection in lib/blog-render.ts");
+  const page = readFileSync(fileURLToPath(new URL("../app/blog/[slug]/page.tsx", import.meta.url)), "utf8");
+  assert.ok(page.includes('from "@/lib/blog-render"'), "the page must use the shared renderer");
+  assert.ok(!/dangerouslySetInnerHTML|__html/.test(page), "raw HTML injection in the blog page");
+});
 
 test("script tags in post content are escaped, not live", () => {
   const out = html("<script>alert(1)</script>");
