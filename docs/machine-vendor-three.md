@@ -8,5 +8,5 @@
 - Licence: MIT (three.js authors)
 - ESLint ignores `public/machine/vendor/**` (third-party code, not ours).
 
-If the machine is re-exported from the lab tool, the import map may come back with CDN URLs. Re-point it at `/machine/vendor/three-0.170.0/`; `tests/no-public-cdn.test.ts` fails if a CDN host reappears.
+Regenerating the page is safe: `.claude/skills/machine/kit/template.html` already names `/machine/vendor/three-0.170.0/`, and `scripts/inline.mjs` only re-pastes `kit/lab-kit.js` (it never touches the import map). Pages built from the template are served by the site, not opened from disk, so the vendored paths resolve. If a CDN URL ever comes back (template, kit, inline script or page), re-point it at the vendored path; `tests/no-public-cdn.test.ts` fails if a CDN host reappears in any of them.
 Adding a new `three/addons/...` import to the machine needs that file (and its imports) copied here too.
