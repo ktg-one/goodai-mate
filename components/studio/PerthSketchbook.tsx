@@ -53,7 +53,13 @@ export function PerthSketchbook() {
   const [finished, setFinished] = useState(false);
 
   useEffect(() => {
-    if (show && !dialog.current?.open) dialog.current?.showModal();
+    if (show && !dialog.current?.open) {
+      dialog.current?.showModal();
+      // B1: the book frame must not take the first Tab. The Skip button is the
+      // first stop: Enter skips, and the dialog's own key handler still turns
+      // pages with arrows/space while it holds focus.
+      dialog.current?.querySelector<HTMLButtonElement>(".perth-sketchbook-skip")?.focus();
+    }
   }, [show]);
 
   const close = useCallback(() => {

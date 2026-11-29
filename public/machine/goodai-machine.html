@@ -6,18 +6,18 @@
 <title>The admin engine · Good'Ai</title>
 <meta name="description" content="An illustrative machine: an enquiry goes in one end, a paid job comes out the other. Built with the Machine Skill for Claude.">
 <style>
-@font-face { font-family:'Fraunces'; font-style:normal; font-weight:100 900; font-display:swap; src:url('/fonts/Fraunces/Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype') }
-@font-face { font-family:'Fraunces'; font-style:italic; font-weight:100 900; font-display:swap; src:url('/fonts/Fraunces/Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype') }
-@font-face { font-family:'Manrope'; font-weight:400; font-display:swap; src:url('/fonts/Manrope/Manrope-Regular.ttf') format('truetype') }
-@font-face { font-family:'Manrope'; font-weight:500; font-display:swap; src:url('/fonts/Manrope/Manrope-Medium.ttf') format('truetype') }
-@font-face { font-family:'Manrope'; font-weight:600; font-display:swap; src:url('/fonts/Manrope/Manrope-SemiBold.ttf') format('truetype') }
-@font-face { font-family:'Manrope'; font-weight:700; font-display:swap; src:url('/fonts/Manrope/Manrope-Bold.ttf') format('truetype') }
+@font-face { font-family:'Fraunces'; font-style:normal; font-weight:100 900; font-display:swap; src:url('/fonts/Fraunces/Fraunces-VariableFont_SOFT,WONK,opsz,wght.woff2') format('woff2'), url('/fonts/Fraunces/Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype') }
+@font-face { font-family:'Fraunces'; font-style:italic; font-weight:100 900; font-display:swap; src:url('/fonts/Fraunces/Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.woff2') format('woff2'), url('/fonts/Fraunces/Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype') }
+@font-face { font-family:'Manrope'; font-weight:400; font-display:swap; src:url('/fonts/Manrope/Manrope-Regular.woff2') format('woff2'), url('/fonts/Manrope/Manrope-Regular.ttf') format('truetype') }
+@font-face { font-family:'Manrope'; font-weight:500; font-display:swap; src:url('/fonts/Manrope/Manrope-Medium.woff2') format('woff2'), url('/fonts/Manrope/Manrope-Medium.ttf') format('truetype') }
+@font-face { font-family:'Manrope'; font-weight:600; font-display:swap; src:url('/fonts/Manrope/Manrope-SemiBold.woff2') format('woff2'), url('/fonts/Manrope/Manrope-SemiBold.ttf') format('truetype') }
+@font-face { font-family:'Manrope'; font-weight:700; font-display:swap; src:url('/fonts/Manrope/Manrope-Bold.woff2') format('woff2'), url('/fonts/Manrope/Manrope-Bold.ttf') format('truetype') }
 html, body { background:#eceee4 }
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "/machine/vendor/three-0.170.0/build/three.module.js",
+  "three/addons/": "/machine/vendor/three-0.170.0/examples/jsm/"
 } }
 </script>
 </head>
@@ -27,7 +27,7 @@ html, body { background:#eceee4 }
 // Machine Skill kit: the runtime every machine page is built on.
 // One ES module. Paste it verbatim into the first <script type="module"> of a page
 // (scripts/inline.mjs does that), or import it. It needs the import map from
-// kit/template.html (three@0.170.0 from jsDelivr). MIT licence, see LICENSE.
+// kit/template.html (three@0.170.0, self-hosted under /machine/vendor). MIT licence, see LICENSE.
 //
 // What it gives a machine page, so every output has the same polish:
 //   studio      paper or night seamless, softbox environment, soft key shadow, contact shadow, GTAO, bloom, grade

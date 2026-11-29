@@ -1,8 +1,9 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-export const metadata = {
-  title: "Voice + automation demo",
-  description: "Call the voice agent and watch the automation that follows.",
+export const metadata: Metadata = {
+  title: "Page not found",
+  robots: { index: false, follow: false },
 };
 
 export default function DemoPage() {

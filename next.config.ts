@@ -17,7 +17,7 @@ const securityHeaders = [
 function csp(frameAncestors: string) {
   return [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://unpkg.com https://cdn.jsdelivr.net https://elevenlabs.io https://*.elevenlabs.io",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://elevenlabs.io https://*.elevenlabs.io",
     "style-src 'self' 'unsafe-inline' https:",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data: https:",
