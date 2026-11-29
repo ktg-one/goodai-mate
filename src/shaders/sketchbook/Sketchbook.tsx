@@ -91,7 +91,6 @@ export function Sketchbook({
         srcDoc={documentSource}
         sandbox="allow-scripts"
         loading="eager"
-        tabIndex={gate ? -1 : undefined}
         onLoad={() => setReady(true)}
       />
     </div>

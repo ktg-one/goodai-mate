@@ -190,6 +190,6 @@ test("Motion audit B1-B4: one tab stop per service row, no sideways scroll, sket
   assert.ok(!/<m\.div\b[^>]*key=\{service\.slug\}/.test(services), "B4: no animated wrapper around each service row");
   assert.match(read("../app/globals.css"), /html,\s*body\s*\{\s*overflow-x:\s*clip;/, "B3: html/body clip horizontal overflow");
   assert.match(read("../components/studio/PerthSketchbook.tsx"), /perth-sketchbook-skip"\)\?\.focus\(\)/, "B1: Skip button takes first focus");
-  assert.match(read("../src/shaders/sketchbook/Sketchbook.tsx"), /tabIndex=\{gate \? -1 : undefined\}/, "B1: modal sketchbook iframe is not a tab stop");
+  assert.doesNotMatch(read("../src/shaders/sketchbook/Sketchbook.tsx"), /tabIndex=\{[^}]*-1[^}]*\}/, "B1: sketchbook controls remain reachable by keyboard after Skip in both modes");
   assert.match(read("../src/shaders/sketchbook/sketchbookDocument.js"), /\.sb-captions,#sketchbook \.sb-tools,#sketchbook \.sb-hint\{position:relative!important;z-index:90!important\}/, "B2X: caption rows ride above the book");
 });
