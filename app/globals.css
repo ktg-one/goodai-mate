@@ -7,6 +7,16 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* Two clipped decorations (`.approach-mandala`, `.contact-branch`) rounded
+   their `overflow: hidden` sections by a few pixels and left `/` with a 9px
+   horizontal scroll. `clip` kills the leak without turning html/body into
+   scroll containers, so the vertical scroller, the ScrollStory pins and
+   Lenis all keep working. */
+html,
+body {
+  overflow-x: clip;
+}
+
 html[data-loading="true"],
 html[data-loading="true"] body {
   overflow: hidden;

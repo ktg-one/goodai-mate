@@ -65,7 +65,6 @@ export function MachineDemo() {
   return (
     <div className="rounded-2xl border border-brand-ink/10 bg-brand-paper/60 p-3 sm:p-5">
       <div className="machine-frame">
-        {/* oxlint-disable-next-line react-doctor/iframe-missing-sandbox -- same-origin /machine/goodai-machine.html requires unsandboxed origin for fonts and postMessage */}
         <iframe
           ref={frameRef}
           src={MACHINE_SRC}

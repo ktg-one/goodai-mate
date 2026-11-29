@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { parseBlocks, parseInline } from "../lib/blog-markdown.ts";
+import { renderBlocks } from "../lib/blog-render.ts";
 
 const parse = (md: string, title = "Some Title") => parseBlocks(md, title);
 
@@ -92,19 +95,19 @@ test("no non-empty line is ever dropped", () => {
   for (const l of lines) assert.ok(text.includes(l), `lost ${l}`);
 });
 
-// Safety: the parser returns raw text; React escapes it. Render the way the page does.
+// Safety: the parser returns raw text; React escapes it. Render through the same renderBlocks the
+// blog page uses (lib/blog-render.ts), not a copy, so a regression in the page renderer is caught here.
 function html(md: string): string {
-  const out = parseBlocks(md, "T").map((b, i) => {
-    if (b.type !== "p" && b.type !== "h2" && b.type !== "quote") return null;
-    const kids = parseInline(b.text).map((n, j) =>
-      n.type === "link"
-        ? createElement("a", { key: j, href: n.href }, n.text)
-        : createElement(n.type === "text" ? "span" : n.type, { key: j }, n.text),
-    );
-    return createElement(b.type === "quote" ? "blockquote" : b.type, { key: i }, ...kids);
-  });
-  return renderToStaticMarkup(createElement("div", null, ...out));
+  return renderToStaticMarkup(createElement("div", null, ...renderBlocks(parseBlocks(md, "T"))));
 }
+
+test("the blog renderer never injects raw HTML", () => {
+  const src = readFileSync(fileURLToPath(new URL("../lib/blog-render.ts", import.meta.url)), "utf8");
+  assert.ok(!/dangerouslySetInnerHTML|innerHTML|__html/.test(src), "raw HTML injection in lib/blog-render.ts");
+  const page = readFileSync(fileURLToPath(new URL("../app/blog/[slug]/page.tsx", import.meta.url)), "utf8");
+  assert.ok(page.includes('from "@/lib/blog-render"'), "the page must use the shared renderer");
+  assert.ok(!/dangerouslySetInnerHTML|__html/.test(page), "raw HTML injection in the blog page");
+});
 
 test("script tags in post content are escaped, not live", () => {
   const out = html("<script>alert(1)</script>");
@@ -141,4 +144,87 @@ test("http, https and site-relative links still link", () => {
       ["/contact", false],
     ],
   );
+});
+
+
+// Review 336, comment 1: browsers turn "backslash" into "/" in special URLs, so "/<backslash>evil.example"
+// is a link to another host. Site-relative targets must resolve to our own origin.
+const BS = String.fromCharCode(92);
+const TAB = String.fromCharCode(9);
+
+test("backslash and other host-escaping targets never become links", () => {
+  for (const md of [
+    `[x](/${BS}evil.example)`,
+    `[x](/${BS}/evil.example)`,
+    `[x](${BS}/${BS}/evil.example)`,
+    `[x](/${TAB}evil)`,
+  ]) {
+    const nodes = parseInline(md);
+    assert.ok(!nodes.some((n) => n.type === "link"), `${JSON.stringify(md)} -> ${JSON.stringify(nodes)}`);
+    assert.equal(nodes.map((n) => (n.type === "text" ? n.text : "")).join(""), md);
+  }
+});
+
+test("a backslash image target stays plain text, not an image", () => {
+  const md = `![x](/${BS}evil.example/a.png)`;
+  assert.deepEqual(parse(md), [{ type: "p", text: md }]);
+});
+
+test("site-relative links that stay on our origin still link", () => {
+  const hrefs = (md: string) => parseInline(md).flatMap((n) => (n.type === "link" ? [[n.href, n.external]] : []));
+  assert.deepEqual(hrefs("[a](/blog/x)"), [["/blog/x", false]]);
+  assert.deepEqual(hrefs("[a](/#services)"), [["/#services", false]]);
+  assert.deepEqual(hrefs("[a](/%5Cevil.example)"), [["/%5Cevil.example", false]]);
+  assert.deepEqual(hrefs("[a](https://example.com/x)"), [["https://example.com/x", true]]);
+  assert.deepEqual(parse("![ok](/images/a.png)"), [{ type: "image", alt: "ok", src: "/images/a.png" }]);
+});
+
+
+// Review 336, comment 3: CommonMark list-marker rules. A marker is 1 to 9 digits, a dot and a space;
+// only a list that starts at 1 may interrupt a paragraph; bullets may always interrupt one.
+test("a wrapped paragraph line starting with a year stays prose", () => {
+  assert.deepEqual(parse("It was a long road.\n2024. A big year for us."), [
+    { type: "p", text: "It was a long road. 2024. A big year for us." },
+  ]);
+});
+
+test("an ordered list that does not start at 1 cannot interrupt a paragraph", () => {
+  assert.deepEqual(parse("Words\n2. two\n3. three"), [{ type: "p", text: "Words 2. two 3. three" }]);
+});
+
+test("a paragraph followed straight away by 1. and 2. is paragraph plus list", () => {
+  assert.deepEqual(parse("Steps:\n1. a\n2. b\n3. c"), [
+    { type: "p", text: "Steps:" },
+    { type: "ol", items: ["a", "b", "c"] },
+  ]);
+});
+
+test("a list starting at 3 after a blank line is still a list", () => {
+  assert.deepEqual(parse("Words\n\n3. c\n4. d"), [
+    { type: "p", text: "Words" },
+    { type: "ol", items: ["c", "d"] },
+  ]);
+});
+
+test("a block opening with a year and a dot is prose unless the next line continues the sequence", () => {
+  assert.deepEqual(parse("2024. A big year\nand then some."), [{ type: "p", text: "2024. A big year and then some." }]);
+  assert.deepEqual(parse("1999. Alone"), [{ type: "p", text: "1999. Alone" }]);
+  assert.deepEqual(parse("2024. First\n2025. Second"), [{ type: "ol", items: ["First", "Second"] }]);
+  assert.deepEqual(parse("10. ten\n11. eleven"), [{ type: "ol", items: ["ten", "eleven"] }]);
+});
+
+test("a list marker is at most 9 digits", () => {
+  assert.deepEqual(parse("123456789. ok"), [{ type: "ol", items: ["ok"] }]);
+  assert.deepEqual(parse("1234567890. nope"), [{ type: "p", text: "1234567890. nope" }]);
+});
+
+test("bullets still interrupt a paragraph", () => {
+  assert.deepEqual(parse("Words\n- a\n- b"), [
+    { type: "p", text: "Words" },
+    { type: "ul", items: ["a", "b"] },
+  ]);
+  assert.deepEqual(parse("Words\n* a"), [
+    { type: "p", text: "Words" },
+    { type: "ul", items: ["a"] },
+  ]);
 });

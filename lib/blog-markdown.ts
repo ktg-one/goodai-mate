@@ -20,7 +20,34 @@ export type Inline =
 const IMAGE_RE = /^!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)$/;
 const HEADING_RE = /^(#{1,6})\s+(.*)$/;
 const UL_RE = /^[-*]\s+/;
-const OL_RE = /^\d+\.\s+/;
+// CommonMark: a marker is 1 to 9 digits, a dot and a space. Only "1." may interrupt a paragraph.
+const OL_RE = /^(\d{1,9})\.\s+/;
+const OL_INTERRUPT_RE = /^1\.\s+/;
+const YEAR_RE = /^\d{4}\.\s+/;
+
+// A line opening a block with "2024. " is prose, not a list, unless the next line is "2025. ".
+function isListStart(lines: string[], i: number): boolean {
+  const t = lines[i].trim();
+  const n = OL_RE.exec(t);
+  if (!n) return false;
+  if (!YEAR_RE.test(t)) return true;
+  const next = i + 1 < lines.length ? OL_RE.exec(lines[i + 1].trim()) : null;
+  return next !== null && Number(next[1]) === Number(n[1]) + 1;
+}
+
+const SITE_ORIGIN = "https://www.goodai.au";
+
+// A site-relative target is safe only if it resolves to our own origin. Browsers treat "\" as "/"
+// in special URLs, so "/\evil.example" would leave the site; reject backslashes, whitespace and
+// control characters outright, then check the resolved origin as the backstop.
+function isSafeSitePath(target: string): boolean {
+  if (!target.startsWith("/") || /[\\\u0000-\u0020\u007f]/.test(target)) return false;
+  try {
+    return new URL(target, SITE_ORIGIN).origin === SITE_ORIGIN;
+  } catch {
+    return false;
+  }
+}
 
 export function parseInline(text: string): Inline[] {
   const cleaned = text.replace(/\\\*/g, "*");
@@ -38,8 +65,8 @@ export function parseInline(text: string): Inline[] {
       nodes.push({ type: "code", text: match[4] });
     } else if (match[5] !== undefined && match[6] !== undefined) {
       const href = match[6];
-      if (href.startsWith("//")) {
-        // protocol-relative URL: not a site path and not https, so keep it as plain text
+      if (!/^https?:\/\//.test(href) && !isSafeSitePath(href)) {
+        // protocol-relative, backslash or off-origin target: keep it as plain text
         nodes.push({ type: "text", text: match[0] });
       } else {
         nodes.push({ type: "link", text: match[5], href, external: /^https?:\/\//.test(href) });
@@ -121,7 +148,8 @@ export function parseBlocks(markdown: string, postTitle: string): Block[] {
     }
 
     const imgMatch = IMAGE_RE.exec(trimmed);
-    if (imgMatch) {
+    // an unsafe site-relative image target is not an image: it falls through to paragraph text
+    if (imgMatch && (!imgMatch[2].startsWith("/") || isSafeSitePath(imgMatch[2]))) {
       if (!imgMatch[2].includes("hostingersite.com")) {
         blocks.push({ type: "image", alt: imgMatch[1], src: imgMatch[2] });
       }
@@ -157,7 +185,7 @@ export function parseBlocks(markdown: string, postTitle: string): Block[] {
       continue;
     }
 
-    if (OL_RE.test(trimmed)) {
+    if (isListStart(lines, i)) {
       const items: string[] = [];
       while (i < lines.length && OL_RE.test(lines[i].trim())) {
         items.push(lines[i].trim().replace(OL_RE, ""));
@@ -181,7 +209,7 @@ export function parseBlocks(markdown: string, postTitle: string): Block[] {
         isRuleLine(t) ||
         IMAGE_RE.test(t) ||
         UL_RE.test(t) ||
-        OL_RE.test(t)
+        OL_INTERRUPT_RE.test(t)
       ) {
         break;
       }

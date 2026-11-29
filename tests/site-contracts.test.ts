@@ -117,3 +117,79 @@ test("Contact path: Resend calls and the form submit all have timeouts, route se
   assert.ok(routeTimeouts.length >= 2, "both Resend fetches need AbortSignal.timeout(6000)");
   assert.match(card, /AbortSignal\.timeout\(35000\)/, "form submit must time out after 35s (longer than the 30s server cap)");
 });
+
+function srgbLin(channel: number) {
+  const s = channel / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
+function relativeLuminance(hex: string) {
+  const h = hex.replace("#", "");
+  const r = Number.parseInt(h.slice(0, 2), 16);
+  const g = Number.parseInt(h.slice(2, 4), 16);
+  const b = Number.parseInt(h.slice(4, 6), 16);
+  return 0.2126 * srgbLin(r) + 0.7152 * srgbLin(g) + 0.0722 * srgbLin(b);
+}
+
+function contrastRatio(foreground: string, background: string) {
+  const a = relativeLuminance(foreground);
+  const b = relativeLuminance(background);
+  const lighter = Math.max(a, b);
+  const darker = Math.min(a, b);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+test("S2 footer contrast: footer-bottom uses muted-foreground with no opacity wash", () => {
+  const shellSource = readFileSync(new URL("../components/studio/Shell.tsx", import.meta.url), "utf8");
+  const globalsSource = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const footerMatch = shellSource.match(/className="footer-bottom[^"]*"/);
+  assert.ok(footerMatch, "StudioFooter must keep a footer-bottom className");
+  assert.match(footerMatch[0], /text-muted-foreground/);
+  assert.ok(!footerMatch[0].includes("opacity-"), "footer-bottom must not fade muted text under 4.5:1");
+  assert.ok(!shellSource.includes("text-xs opacity-80"), "email row must not stack a second opacity wash");
+  assert.match(globalsSource, /--muted:\s*#5c665e;/);
+  assert.match(globalsSource, /--paper:\s*#eceee4;/);
+  const mutedOnPaper = contrastRatio("#5c665e", "#eceee4");
+  assert.ok(
+    mutedOnPaper >= 4.5,
+    `--muted on --paper is ${mutedOnPaper.toFixed(2)}:1; need >= 4.5:1 at 11–12px`,
+  );
+});
+
+test("S3 nested main: contact and lab pages do not wrap in a second <main>", () => {
+  const contactSource = readFileSync(new URL("../app/contact/page.tsx", import.meta.url), "utf8");
+  const labSource = readFileSync(new URL("../app/lab/page.tsx", import.meta.url), "utf8");
+  assert.ok(!/<main\b/.test(contactSource), "app/contact/page.tsx must not nest <main> inside layout.tsx");
+  assert.ok(!/<main\b/.test(labSource), "app/lab/page.tsx must not nest <main> inside layout.tsx");
+});
+
+test("S4 label-in-name: home contact-link accessible name is the visible 'Open the form.' text", () => {
+  const homeSource = readFileSync(new URL("../components/studio/HomeMotion.tsx", import.meta.url), "utf8");
+  const contactLink = homeSource.match(/<Link[^>]*className="contact-link"[^>]*>/)?.[0];
+  assert.ok(contactLink, "contact-link element must be present");
+  assert.ok(
+    !/\baria-(?:label|labelledby)\s*=/.test(contactLink),
+    "contact-link must not override its visible text with an accessible-name attribute",
+  );
+  assert.match(homeSource, /<span>Open the form\.<\/span>/);
+});
+
+test("S5 /demo title: page metadata matches not-found, and the route still calls notFound()", () => {
+  const demoSource = readFileSync(new URL("../app/demo/page.tsx", import.meta.url), "utf8");
+  const notFoundSource = readFileSync(new URL("../app/not-found.tsx", import.meta.url), "utf8");
+  assert.ok(!demoSource.includes("Voice + automation demo"));
+  assert.match(demoSource, /notFound\(\)/);
+  assert.match(demoSource, /title:\s*"Page not found"/);
+  assert.match(notFoundSource, /title:\s*"Page not found"/);
+});
+
+test("Motion audit B1-B4: one tab stop per service row, no sideways scroll, sketchbook focus order", () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+  const services = read("../components/sections/ServicesList.tsx");
+  assert.match(services, /m\.create\(Link\)/, "B4: motion props live on the link, not a wrapper div");
+  assert.ok(!/<m\.div\b[^>]*key=\{service\.slug\}/.test(services), "B4: no animated wrapper around each service row");
+  assert.match(read("../app/globals.css"), /html,\s*body\s*\{\s*overflow-x:\s*clip;/, "B3: html/body clip horizontal overflow");
+  assert.match(read("../components/studio/PerthSketchbook.tsx"), /perth-sketchbook-skip"\)\?\.focus\(\)/, "B1: Skip button takes first focus");
+  assert.doesNotMatch(read("../src/shaders/sketchbook/Sketchbook.tsx"), /tabIndex=\{[^}]*-1[^}]*\}/, "B1: sketchbook controls remain reachable by keyboard after Skip in both modes");
+  assert.match(read("../src/shaders/sketchbook/sketchbookDocument.js"), /\.sb-captions,#sketchbook \.sb-tools,#sketchbook \.sb-hint\{position:relative!important;z-index:90!important\}/, "B2X: caption rows ride above the book");
+});

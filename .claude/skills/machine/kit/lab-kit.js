@@ -1,7 +1,7 @@
 // Machine Skill kit: the runtime every machine page is built on.
 // One ES module. Paste it verbatim into the first <script type="module"> of a page
 // (scripts/inline.mjs does that), or import it. It needs the import map from
-// kit/template.html (three@0.170.0 from jsDelivr). MIT licence, see LICENSE.
+// kit/template.html (three@0.170.0, self-hosted under /machine/vendor). MIT licence, see LICENSE.
 //
 // What it gives a machine page, so every output has the same polish:
 //   studio      paper or night seamless, softbox environment, soft key shadow, contact shadow, GTAO, bloom, grade
