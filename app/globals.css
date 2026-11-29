@@ -242,13 +242,27 @@ em {
 }
 .skip-link:focus {
   top: 12px;
+  outline-color: var(--paper);
+  box-shadow: 0 0 0 5px var(--ink);
 }
 .site-header {
+  /* rust on ink is 1.9:1; this lighter rust is 4.6:1 for hover, focus and the wordmark marks */
+  --header-accent: color-mix(in srgb, var(--rust) 50%, var(--paper));
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--paper);
+  border-bottom: 1px solid color-mix(in srgb, var(--paper) 12%, var(--ink));
+}
+.site-header :focus-visible {
+  outline-color: var(--header-accent);
+}
+.site-header .header-cta:focus-visible {
+  outline-color: var(--paper);
+}
+.site-header .brand-apostrophe,.site-header .brand-period {
+  color: var(--header-accent);
 }
 .header-inner {
   height: 100px;
@@ -288,7 +302,10 @@ em {
   gap: 4px;
   min-height: 44px;
 }
-.desktop-nav a:hover,.desktop-nav a:focus-visible,.text-link:hover,
+.desktop-nav a:hover,.desktop-nav a:focus-visible {
+  color: var(--header-accent);
+}
+.text-link:hover,
 .text-link:focus-visible {
   color: var(--rust);
 }
