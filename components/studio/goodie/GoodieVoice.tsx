@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ConversationProvider,
   useConversationControls,
@@ -140,6 +140,13 @@ function GoodieVoiceLive({ onSwitchToChat }: { onSwitchToChat: () => void }) {
   const { isSpeaking } = useConversationMode();
   const [phase, setPhase] = useState<"idle" | "mic" | "blocked" | "unavailable" | "ended">("idle");
   const [prevStatus, setPrevStatus] = useState(status);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // Adjust state while rendering (React's recommended pattern) instead of in an effect.
   if (prevStatus !== status) {
@@ -162,6 +169,8 @@ function GoodieVoiceLive({ onSwitchToChat }: { onSwitchToChat: () => void }) {
       setPhase(name === "NotFoundError" ? "unavailable" : "blocked");
       return;
     }
+    // The panel may have closed while the permission prompt was up: do not open a call nobody can end.
+    if (!mounted.current) return;
     try {
       startSession({
         agentId: ELEVENLABS_AGENT_ID,
