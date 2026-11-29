@@ -22,6 +22,20 @@ const HEADING_RE = /^(#{1,6})\s+(.*)$/;
 const UL_RE = /^[-*]\s+/;
 const OL_RE = /^\d+\.\s+/;
 
+const SITE_ORIGIN = "https://www.goodai.au";
+
+// A site-relative target is safe only if it resolves to our own origin. Browsers treat "\" as "/"
+// in special URLs, so "/\evil.example" would leave the site; reject backslashes, whitespace and
+// control characters outright, then check the resolved origin as the backstop.
+function isSafeSitePath(target: string): boolean {
+  if (!target.startsWith("/") || /[\\\u0000-\u0020\u007f]/.test(target)) return false;
+  try {
+    return new URL(target, SITE_ORIGIN).origin === SITE_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
 export function parseInline(text: string): Inline[] {
   const cleaned = text.replace(/\\\*/g, "*");
   const nodes: Inline[] = [];
@@ -38,8 +52,8 @@ export function parseInline(text: string): Inline[] {
       nodes.push({ type: "code", text: match[4] });
     } else if (match[5] !== undefined && match[6] !== undefined) {
       const href = match[6];
-      if (href.startsWith("//")) {
-        // protocol-relative URL: not a site path and not https, so keep it as plain text
+      if (!/^https?:\/\//.test(href) && !isSafeSitePath(href)) {
+        // protocol-relative, backslash or off-origin target: keep it as plain text
         nodes.push({ type: "text", text: match[0] });
       } else {
         nodes.push({ type: "link", text: match[5], href, external: /^https?:\/\//.test(href) });
@@ -121,7 +135,8 @@ export function parseBlocks(markdown: string, postTitle: string): Block[] {
     }
 
     const imgMatch = IMAGE_RE.exec(trimmed);
-    if (imgMatch) {
+    // an unsafe site-relative image target is not an image: it falls through to paragraph text
+    if (imgMatch && (!imgMatch[2].startsWith("/") || isSafeSitePath(imgMatch[2]))) {
       if (!imgMatch[2].includes("hostingersite.com")) {
         blocks.push({ type: "image", alt: imgMatch[1], src: imgMatch[2] });
       }

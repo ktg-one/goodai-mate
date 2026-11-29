@@ -142,3 +142,36 @@ test("http, https and site-relative links still link", () => {
     ],
   );
 });
+
+
+// Review 336, comment 1: browsers turn "backslash" into "/" in special URLs, so "/<backslash>evil.example"
+// is a link to another host. Site-relative targets must resolve to our own origin.
+const BS = String.fromCharCode(92);
+const TAB = String.fromCharCode(9);
+
+test("backslash and other host-escaping targets never become links", () => {
+  for (const md of [
+    `[x](/${BS}evil.example)`,
+    `[x](/${BS}/evil.example)`,
+    `[x](${BS}/${BS}/evil.example)`,
+    `[x](/${TAB}evil)`,
+  ]) {
+    const nodes = parseInline(md);
+    assert.ok(!nodes.some((n) => n.type === "link"), `${JSON.stringify(md)} -> ${JSON.stringify(nodes)}`);
+    assert.equal(nodes.map((n) => (n.type === "text" ? n.text : "")).join(""), md);
+  }
+});
+
+test("a backslash image target stays plain text, not an image", () => {
+  const md = `![x](/${BS}evil.example/a.png)`;
+  assert.deepEqual(parse(md), [{ type: "p", text: md }]);
+});
+
+test("site-relative links that stay on our origin still link", () => {
+  const hrefs = (md: string) => parseInline(md).flatMap((n) => (n.type === "link" ? [[n.href, n.external]] : []));
+  assert.deepEqual(hrefs("[a](/blog/x)"), [["/blog/x", false]]);
+  assert.deepEqual(hrefs("[a](/#services)"), [["/#services", false]]);
+  assert.deepEqual(hrefs("[a](/%5Cevil.example)"), [["/%5Cevil.example", false]]);
+  assert.deepEqual(hrefs("[a](https://example.com/x)"), [["https://example.com/x", true]]);
+  assert.deepEqual(parse("![ok](/images/a.png)"), [{ type: "image", alt: "ok", src: "/images/a.png" }]);
+});
