@@ -21,7 +21,7 @@ const isWellFormedMessage = (m: unknown): boolean => {
   if (!isObject(m) || typeof m.role !== "string" || !ALLOWED_ROLES.includes(m.role)) return false;
   if (!Array.isArray(m.parts) || m.parts.length === 0) return false;
   const allowed = m.role === "user" ? USER_PART_TYPES : ASSISTANT_PART_TYPES;
-  return m.parts.every((p) => isObject(p) && typeof p.type === "string" && allowed.includes(p.type) && (p.type !== "text" || typeof p.text === "string"));
+  return m.parts.every((p) => isObject(p) && typeof p.type === "string" && allowed.includes(p.type) && (p.type === "step-start" || typeof p.text === "string"));
 };
 
 /** Validates the client-sent chat body before it reaches the model. */

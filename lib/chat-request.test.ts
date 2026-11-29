@@ -126,3 +126,13 @@ test("parseChatBody parses a normal body and returns 400 for malformed JSON (C3)
     if (!res.ok) assert.equal(res.status, 400);
   }
 });
+
+test("reasoning parts without a string text are rejected, step-start stays valid without one (review R24)", () => {
+  for (const part of [{ type: "reasoning" }, { type: "reasoning", text: 5 }, { type: "reasoning", text: null }]) {
+    const res = parseChatMessages({ messages: [msg("assistant", [part])] });
+    assert.equal(res.ok, false, JSON.stringify(part));
+    if (!res.ok) assert.equal(res.status, 400);
+  }
+  assert.equal(parseChatMessages({ messages: [msg("assistant", [{ type: "step-start" }, { type: "text", text: "x" }])] }).ok, true);
+  assert.equal(parseChatMessages({ messages: [msg("assistant", [{ type: "reasoning", text: "ok" }])] }).ok, true);
+});
