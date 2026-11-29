@@ -14,7 +14,6 @@
     "doctor": "bunx react-doctor@latest"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^3.0.84",
     "@ai-sdk/react": "^4.0.181",
     "@designcodeio/threeui": "^1.2.0",
     "@elevenlabs/react": "^1.24.0",
@@ -27,7 +26,7 @@
     "@radix-ui/react-tabs": "^1.1.13",
     "@trillet-ai/web-sdk": "^1.9.1",
     "@vercel/analytics": "^2.0.1",
-    "ai": "^7.0.162",
+    "ai": "7.0.177",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
