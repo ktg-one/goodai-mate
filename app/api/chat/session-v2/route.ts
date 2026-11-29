@@ -7,11 +7,13 @@ import {
 } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { limitRequest } from "@/lib/rate-limit";
-import { parseChatBody, MAX_BODY_BYTES } from "@/lib/chat-request";
+import { parseChatBody, readBoundedText } from "@/lib/chat-request";
 import { PHONE_DISPLAY, LEAD_EMAIL, SURVEY_URL } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 25;
+/** Give up on a silent private model well inside maxDuration so the fallback can still be sent. */
+const FIRST_TOKEN_TIMEOUT_MS = 15_000;
 
 const DEFAULT_LFM_OMNI_BASE_URL = "https://ktg-nas.blowfish-snares.ts.net/v1";
 const DEFAULT_LFM_OMNI_MODEL = "LFM3-Omni-2B";
@@ -76,11 +78,11 @@ export async function POST(request: Request) {
     return new Response("Rate limited", { status: 429 });
   }
 
-  const declared = request.headers.get("content-length");
-  if (declared !== null && Number(declared) > MAX_BODY_BYTES) {
+  const body = await readBoundedText(request.body, undefined, request.headers.get("content-length"));
+  if (!body.ok) {
     return Response.json({ error: "Request too large" }, { status: 413 });
   }
-  const parsed = parseChatBody(await request.text());
+  const parsed = parseChatBody(body.text);
   if (!parsed.ok) {
     return Response.json({ error: parsed.error }, { status: parsed.status });
   }
@@ -103,28 +105,43 @@ export async function POST(request: Request) {
     async execute({ writer }) {
       writer.write({ type: "start" });
       let wrote = false;
+      let reader: ReadableStreamDefaultReader<Parameters<typeof writer.write>[0]> | undefined;
       try {
         const result = streamText({
           model,
           instructions: SYSTEM_PROMPT,
           messages: modelMessages,
           temperature: 0.4,
+          // Client cancel stops the model call; a model that sends nothing for 15 s of the 25 s budget is
+          // abandoned so the fallback below still has time to reach the visitor.
+          abortSignal: request.signal,
+          timeout: { firstChunkMs: FIRST_TOKEN_TIMEOUT_MS },
         });
-        const reader = toUIMessageStream({ stream: result.stream, sendStart: false }).getReader();
+        reader = toUIMessageStream({ stream: result.stream, sendStart: false }).getReader();
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
+          if (value.type === "abort" && !wrote) {
+            if (request.signal.aborted) return; // visitor left: nothing to send, no fallback
+            throw new Error("Private AI timed out before the first token");
+          }
           if (value.type === "error" && !wrote) throw new Error(value.errorText);
           writer.write(value);
           if (value.type === "text-delta") wrote = true;
         }
       } catch (error) {
+        if (request.signal.aborted) return;
         if (wrote) throw error;
         // Private model asleep or unreachable before any token: serve the canned Goodie reply.
         console.warn("Private AI unreachable, serving Goodie fallback:", error);
         writer.write({ type: "text-start", id: "fallback" });
         writer.write({ type: "text-delta", id: "fallback", delta: buildSmartFallbackReply(lastUserText) });
         writer.write({ type: "text-end", id: "fallback" });
+      } finally {
+        if (reader) {
+          await reader.cancel().catch(() => undefined);
+          reader.releaseLock();
+        }
       }
     },
     onError: () => "Goodie hit a snag. Try again, or call us on " + PHONE_DISPLAY + ".",

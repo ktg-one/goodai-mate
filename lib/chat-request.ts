@@ -11,6 +11,44 @@ const ALLOWED_ROLES = ["user", "assistant"];
 export const USER_PART_TYPES: readonly string[] = ["text"];
 export const ASSISTANT_PART_TYPES: readonly string[] = ["text", "reasoning", "step-start"];
 
+export type BoundedBody = { ok: true; text: string } | { ok: false; tooLarge: true };
+
+/**
+ * Reads a request body stream as UTF-8 text, stopping (and cancelling the stream) as soon as more than `maxBytes`
+ * arrive, so an oversized body without a Content-Length is never buffered whole. A declared length over the cap
+ * is refused before reading. A null or empty body gives "".
+ */
+export async function readBoundedText(
+  body: ReadableStream<Uint8Array> | null,
+  maxBytes: number = MAX_BODY_BYTES,
+  declaredLength?: string | null,
+): Promise<BoundedBody> {
+  if (declaredLength != null && Number(declaredLength) > maxBytes) {
+    await body?.cancel().catch(() => undefined);
+    return { ok: false, tooLarge: true };
+  }
+  if (!body) return { ok: true, text: "" };
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false, tooLarge: true };
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    return { ok: true, text: text + decoder.decode() };
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export type ChatParse =
   | { ok: true; messages: UIMessage[] }
   | { ok: false; status: number; error: string };

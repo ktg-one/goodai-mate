@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseChatMessages, parseChatBody, MAX_BODY_BYTES, MAX_CHAT_MESSAGES, MAX_CHAT_MESSAGE_CHARS, MAX_CHAT_MESSAGE_JSON_CHARS } from "./chat-request.ts";
+import { readBoundedText, parseChatMessages, parseChatBody, MAX_BODY_BYTES, MAX_CHAT_MESSAGES, MAX_CHAT_MESSAGE_CHARS, MAX_CHAT_MESSAGE_JSON_CHARS } from "./chat-request.ts";
 
 const user = (text: string) => ({ id: "u1", role: "user", parts: [{ type: "text", text }] });
 
@@ -135,4 +135,46 @@ test("reasoning parts without a string text are rejected, step-start stays valid
   }
   assert.equal(parseChatMessages({ messages: [msg("assistant", [{ type: "step-start" }, { type: "text", text: "x" }])] }).ok, true);
   assert.equal(parseChatMessages({ messages: [msg("assistant", [{ type: "reasoning", text: "ok" }])] }).ok, true);
+});
+
+const streamOf = (chunks: Uint8Array[]) =>
+  new ReadableStream<Uint8Array>({
+    start(c) {
+      for (const ch of chunks) c.enqueue(ch);
+      c.close();
+    },
+  });
+const enc = new TextEncoder();
+
+test("readBoundedText returns the text of a body at or under the cap, and \"\" when empty or null (review R8)", async () => {
+  const exact = await readBoundedText(streamOf([enc.encode("a".repeat(10))]), 10);
+  assert.deepEqual(exact, { ok: true, text: "a".repeat(10) });
+  assert.deepEqual(await readBoundedText(streamOf([]), 10), { ok: true, text: "" });
+  assert.deepEqual(await readBoundedText(null, 10), { ok: true, text: "" });
+});
+
+test("readBoundedText refuses a body over the cap, with and without Content-Length (review R8)", async () => {
+  assert.deepEqual(await readBoundedText(streamOf([enc.encode("a".repeat(11))]), 10), { ok: false, tooLarge: true });
+  // across chunks, no Content-Length: stops reading once the cap is passed
+  let pulled = 0;
+  const endless = new ReadableStream<Uint8Array>({
+    pull(c) {
+      pulled++;
+      c.enqueue(enc.encode("a".repeat(4)));
+    },
+  });
+  assert.deepEqual(await readBoundedText(endless, 10), { ok: false, tooLarge: true });
+  assert.ok(pulled < 10, "should stop reading shortly after the cap, pulled " + pulled);
+  // a lying small Content-Length does not let an oversized body through
+  assert.deepEqual(await readBoundedText(streamOf([enc.encode("a".repeat(11))]), 10, "3"), { ok: false, tooLarge: true });
+  // an honest large Content-Length is refused without reading
+  assert.deepEqual(await readBoundedText(streamOf([enc.encode("hi")]), 10, "11"), { ok: false, tooLarge: true });
+  assert.deepEqual(await readBoundedText(streamOf([enc.encode("hi")]), 10, "2"), { ok: true, text: "hi" });
+});
+
+test("readBoundedText counts bytes and decodes multi-byte characters split across chunks (review R8)", async () => {
+  const bytes = enc.encode("€€"); // 6 bytes, 3 per character
+  const split = await readBoundedText(streamOf([bytes.slice(0, 2), bytes.slice(2, 4), bytes.slice(4)]), 6);
+  assert.deepEqual(split, { ok: true, text: "€€" });
+  assert.deepEqual(await readBoundedText(streamOf([bytes.slice(0, 2), bytes.slice(2)]), 5), { ok: false, tooLarge: true });
 });
