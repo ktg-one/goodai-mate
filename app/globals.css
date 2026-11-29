@@ -3441,11 +3441,12 @@ a.stack-card:focus-visible {
   padding-bottom: 25px;
   max-width: 65ch;
 }
-/* forceMount keeps closed answers in the HTML; Radix marks them [hidden], so show the box and collapse it */
+/* forceMount keeps closed answers in the HTML; Radix marks them [hidden], so show the box and collapse it.
+   Collapsing waits for FaqList to set data-faq="armed" after mount: with no JS every answer stays readable. */
 .faq [data-slot="accordion-content"] {
   display: block;
 }
-.faq [data-slot="accordion-content"][data-state="closed"] {
+.faq-list[data-faq="armed"] [data-slot="accordion-content"][data-state="closed"] {
   height: 0;
   visibility: hidden;
   animation: accordion-up 0.6s cubic-bezier(0.16, 1, 0.3, 1);
@@ -3492,6 +3493,7 @@ a.stack-card:focus-visible {
   background: var(--paper);
   color: var(--ink);
   border-left: 1px solid var(--line);
+  overflow-y: auto; /* a short landscape phone can be shorter than the link list */
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }

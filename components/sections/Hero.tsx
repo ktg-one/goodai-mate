@@ -158,7 +158,11 @@ export function Hero() {
       });
     }, scope);
 
-    return () => ctx.revert();
+    // media was created outside ctx, so ctx.revert() alone leaves its media-query registrations (and later matches) alive.
+    return () => {
+      media.revert();
+      ctx.revert();
+    };
   }, []);
 
   return (

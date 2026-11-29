@@ -173,3 +173,27 @@ test("formatLeadPayload html is a branded layout that keeps escaping and labels"
   assert.ok(!result.html.includes("<b>hi</b>"));
   assert.ok(result.text.startsWith("Contact: a@b.co"));
 });
+
+test("formatLeadPayload: the contact form's output is unchanged (no name row, source contact)", () => {
+  const r = formatLeadPayload({ contact: "a@b.co", note: "hi" });
+  assert.equal(r.source, "contact");
+  assert.equal(r.name, "");
+  assert.ok(!r.html.includes("Name:") && !r.html.includes("website chat"));
+  assert.ok(!r.text.includes("Name:") && !r.text.includes("Source:"));
+});
+
+test("formatLeadPayload: a chat lead carries an escaped one-line name and the chat source", () => {
+  const r = formatLeadPayload({ contact: "a@b.co", note: "hi", name: " Sam\n<b>x</b> ", source: "chat" });
+  assert.equal(r.source, "chat");
+  assert.equal(r.name, "Sam <b>x</b>");
+  assert.ok(r.html.includes("Name:</strong> Sam &lt;b&gt;x&lt;/b&gt;"));
+  assert.ok(r.html.includes("website chat"));
+  assert.ok(r.text.includes("Source: website chat"));
+  assert.equal(formatLeadPayload({ contact: "a@b.co", source: "anything-else" }).source, "contact");
+});
+
+test("buildLeadWebhookPayload: chat leads carry name and source, with the name formula-escaped", () => {
+  const p = buildLeadWebhookPayload({ contact: "a@b.co", note: "n", headaches: [], name: "=SUM(1)", source: "chat" }, "t");
+  assert.equal(p.source, "chat");
+  assert.equal(p.name, "'=SUM(1)");
+});

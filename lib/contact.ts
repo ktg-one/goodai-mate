@@ -26,7 +26,12 @@ export interface ProcessLeadInput {
   note?: unknown;
   headaches?: unknown;
   website?: unknown;
+  /** Only the website chat sends these two. The contact form leaves them out. */
+  name?: unknown;
+  source?: unknown;
 }
+
+export type LeadSource = "contact" | "chat";
 
 export function formatLeadPayload(input: ProcessLeadInput) {
   const rawContact = typeof input.contact === "string" ? input.contact.trim().slice(0, 200) : "";
@@ -40,6 +45,10 @@ export function formatLeadPayload(input: ProcessLeadInput) {
   const note = rawNote;
   const headaches = rawHeadaches;
 
+  // One line only, so a name cannot add fake rows to the plain-text email.
+  const rawName = typeof input.name === "string" ? input.name.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+  const source: LeadSource = input.source === "chat" ? "chat" : "contact";
+
   const isSpam = typeof input.website === "string" && Boolean(input.website.trim());
 
   // Inline styles + brand hexes (app/goodai-tokens.css): email clients ignore CSS variables.
@@ -47,19 +56,25 @@ export function formatLeadPayload(input: ProcessLeadInput) {
     `<tr><td style="padding:14px 0;border-top:1px solid #d6d6c8;font-size:15px;line-height:1.6;color:#333b32">${valueHtml}</td></tr>`;
   const lines = [
     `<div style="background:#eceee4;padding:24px;font-family:Manrope,Arial,sans-serif"><table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:8px 24px"><tr><td style="padding:16px 0 12px;font-size:18px;color:#a44328"><strong>New Good'Ai enquiry</strong></td></tr>`,
+    ...(rawName ? [row(`<strong>Name:</strong> ${escapeHtml(rawName)}`)] : []),
     row(`<strong>Contact:</strong> ${escapeHtml(contact)}`),
     row(`<strong>Headaches:</strong> ${headaches.length ? escapeHtml(headaches.join(", ")) : "none selected"}`),
     row(`<strong>Note:</strong><br>${note ? escapeHtml(note).replace(/\n/g, "<br>") : "none"}`),
+    ...(source === "chat" ? [row(`<strong>Source:</strong> website chat`)] : []),
     `</table></div>`,
   ];
 
   const text = [
+    ...(rawName ? [`Name: ${rawName}`] : []),
     `Contact: ${contact}`,
     `Headaches: ${headaches.length ? headaches.join(", ") : "none selected"}`,
     `Note:\n${note || "none"}`,
+    ...(source === "chat" ? ["Source: website chat"] : []),
   ].join("\n\n");
 
   return {
+    name: rawName,
+    source,
     contact,
     note,
     headaches,
@@ -81,20 +96,20 @@ const webhookContact = (contact: string): string =>
 
 /** Builds the webhook JSON: free text is formula-escaped (CWE-1236) because n8n may write it to a spreadsheet. */
 export function buildLeadWebhookPayload(
-  lead: { contact: string; note: string; headaches: string[] },
+  lead: { contact: string; note: string; headaches: string[]; name?: string; source?: LeadSource },
   submittedAt: string,
 ): ContactLead {
   const contact = webhookContact(lead.contact);
   const isEmail = EMAIL_RE.test(lead.contact);
   const headaches = lead.headaches.map(sanitizeFormula);
   return {
-    name: "",
+    name: sanitizeFormula((lead.name ?? "").replace(/\s+/g, " ").trim()),
     email: isEmail ? contact : "",
     phone: isEmail ? "" : contact,
     message: [headaches.length ? `Headaches: ${headaches.join(", ")}` : "", sanitizeFormula(lead.note)]
       .filter(Boolean)
       .join("\n"),
-    source: "contact",
+    source: lead.source ?? "contact",
     submittedAt,
   };
 }

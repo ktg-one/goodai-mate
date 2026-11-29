@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ArrowRight, Menu, X } from "lucide-react";
 import { m, useReducedMotion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -27,6 +27,15 @@ export function Brand({ large = false }: { large?: boolean }) {
 export function StudioHeader() {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
+  // CSS hides the menu button and sheet from 761px up; close the dialog too, or its focus trap and scroll lock stay on.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 761px)");
+    const closeOnDesktop = (e: MediaQueryListEvent) => {
+      if (e.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
   // phones dial straight away; with a mouse there is nothing to dial with, so the first click shows the number
   const [showNumber, setShowNumber] = useState(false);
   const callAgent = (e: React.MouseEvent) => {
