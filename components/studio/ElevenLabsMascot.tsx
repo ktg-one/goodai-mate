@@ -245,6 +245,11 @@ function PrivateAiChatSection({ voiceReplyOn }: { voiceReplyOn: boolean }) {
             placeholder="Type your question..."
             aria-label="Message Goodie"
             enterKeyHint="send"
+            onKeyDown={(e) => {
+              // While a reply is pending the submit button is the Stop button, so the kit would still submit on Enter,
+              // clear the form and have send() drop the text. Keep the draft instead.
+              if (busy && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) e.preventDefault();
+            }}
           />
           <PromptInputSubmit
             status={status}
