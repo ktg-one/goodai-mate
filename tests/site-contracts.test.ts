@@ -76,7 +76,7 @@ test("Admin Engine contract: no Arm 01..04, GCP Sydney, APIs & webhooks, Your ex
   }
 });
 
-test("Goodie offers ElevenLabs voice and directs written enquiries to intake", () => {
+test("Goodie uses one ElevenLabs agent for text and voice and directs written enquiries to intake", () => {
   for (const route of ["chat", "chat/session", "chat/session-v2"]) {
     assert.equal(existsSync(new URL(`../app/api/${route}/route.ts`, import.meta.url)), false);
   }
@@ -85,7 +85,10 @@ test("Goodie offers ElevenLabs voice and directs written enquiries to intake", (
   assert.match(launcher, /href=\{SURVEY_URL\}/);
   assert.match(voice, /href=\{SURVEY_URL\}/);
   assert.match(voice, /@elevenlabs\/react/);
-  assert.doesNotMatch(launcher, /Type to Goodie/);
+  assert.match(launcher, /Type to Goodie/);
+  const chat = readFileSync(new URL("../components/studio/goodie/useGoodieChat.tsx", import.meta.url), "utf8");
+  assert.match(chat, /startSession\(\{ agentId: ELEVENLABS_AGENT_ID, connectionType: "websocket", textOnly: true \}\)/);
+  assert.match(voice, /agentId: ELEVENLABS_AGENT_ID/);
 });
 
 test("Preloader fails open: JS wait is capped and CSS hides the loader if JS never removes it", () => {

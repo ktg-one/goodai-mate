@@ -2,15 +2,270 @@
 
 import { useEffect, useRef, useState } from "react";
 import { m, useReducedMotion } from "framer-motion";
-import { X } from "lucide-react";
+import { MessageCircle, Mic, MicOff, Square, Volume2, VolumeX, X, ArrowUp } from "lucide-react";
+import {
+  Conversation,
+  ConversationContent,
+  ConversationScrollButton,
+} from "@/components/ai-elements/conversation";
+import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+import {
+  PromptInput,
+  PromptInputButton,
+  PromptInputSubmit,
+  PromptInputTextarea,
+} from "@/components/ai-elements/prompt-input";
+import { Suggestion } from "@/components/ai-elements/suggestion";
 import { GoodieFace, LeafShadow } from "@/components/studio/goodie/GoodieArt";
 import { GoodieVoice } from "@/components/studio/goodie/GoodieVoice";
+import { GoodieChatProvider, useGoodieChat } from "@/components/studio/goodie/useGoodieChat";
+import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/links";
 import "@/app/goodie-widget.css";
+
+interface ElevenLabsMascotProps {
+  onClose?: () => void;
+  initialMode?: "voice" | "private";
+}
+
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+const QUICK_QUESTIONS = [
+  "What do you build?",
+  "How does setup work?",
+  "Can you automate my calls?",
+] as const;
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export function ElevenLabsMascot({ onClose }: { onClose?: () => void }) {
+function speakAussieReply(text: string, enabled: boolean) {
+  if (!enabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "en-AU";
+    utter.pitch = 0.95;
+    utter.rate = 1.02;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    /* speech synthesis unavailable */
+  }
+}
+
+function createSpeechRecognizer(
+  onTranscript: (text: string) => void,
+  onEnd: () => void,
+): SpeechRecognitionLike | null {
+  if (typeof window === "undefined") return null;
+  const win = window as unknown as Record<string, unknown>;
+  const Ctor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+  if (typeof Ctor !== "function") return null;
+  try {
+    const rec = new (Ctor as new () => SpeechRecognitionLike)();
+    rec.lang = "en-AU";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onresult = (e) => {
+      const text = e.results?.[0]?.[0]?.transcript?.trim() || "";
+      if (text) onTranscript(text);
+    };
+    rec.onerror = onEnd;
+    rec.onend = onEnd;
+    rec.start();
+    return rec;
+  } catch {
+    return null;
+  }
+}
+
+function Who({ goodie }: { goodie: boolean }) {
+  return goodie ? (
+    <p className="gd-who">
+      <GoodieFace className="size-7" />
+      <span className="gd-who-name">Goodie</span>
+    </p>
+  ) : (
+    <p className="gd-who">You</p>
+  );
+}
+
+function PrivateAiChatSection({ voiceReplyOn }: { voiceReplyOn: boolean }) {
   const reduce = useReducedMotion();
+  // Text chat runs on the same ElevenLabs Goodie agent as the Talk tab, in text-only mode.
+  const { lines: messages, send: sendToGoodie, status, failed: error, stop } = useGoodieChat();
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const prevStatus = useRef(status);
+  const busy = status === "submitted" || status === "streaming";
+
+  useEffect(() => {
+    const wasBusy = prevStatus.current === "submitted" || prevStatus.current === "streaming";
+    prevStatus.current = status;
+    if (wasBusy && status === "ready") {
+      const last = [...messages].reverse().find((msg) => msg.role === "assistant");
+      if (last) speakAussieReply(last.text, voiceReplyOn);
+    }
+  }, [status, messages, voiceReplyOn]);
+
+  const send = (text: string) => {
+    const clean = text.trim();
+    if (!clean || busy) return;
+    setVoiceError(null);
+    sendToGoodie(clean);
+  };
+
+  const toggleListening = () => {
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    const rec = createSpeechRecognizer(send, () => setListening(false));
+    if (!rec) {
+      setVoiceError("Your browser can't do voice typing. Pop your question in the box instead.");
+      return;
+    }
+    recognitionRef.current = rec;
+    setListening(true);
+  };
+
+  const awaitingFirstToken =
+    status === "submitted" || (status === "streaming" && messages.at(-1)?.role === "user");
+
+  // The welcome sits outside the stick-to-bottom log, so an empty chat opens at the top.
+  const empty = messages.length === 0 && !awaitingFirstToken && !error && !voiceError;
+
+  const enter = reduce
+    ? {}
+    : {
+        initial: { opacity: 0, y: 10 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.6, ease: EASE },
+      };
+
+  return (
+    <section aria-label="Chat with Goodie" className="flex min-h-0 flex-1 flex-col">
+      {empty ? (
+        <div className="gd-convo overflow-y-auto">
+          <div className="gd-convo-inner flex flex-col">
+            <div className="gd-welcome">
+              <GoodieFace className="size-24" />
+              <h3>G&apos;day, I&apos;m Goodie.</h3>
+              <p>Ask me about phone answering, photo enquiries, websites or getting your evenings back.</p>
+              <p className="gd-chips-label">Not sure where to start? Tap one to ask it.</p>
+              <div className="gd-chips">
+                {QUICK_QUESTIONS.map((q) => (
+                  <Suggestion key={q} suggestion={q} onClick={send} className="gd-chip" />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+      <Conversation className="gd-convo" aria-live="polite" aria-relevant="additions text">
+        <ConversationContent className="gd-convo-inner">
+          {messages.map((msg) => {
+            const goodie = msg.role !== "user";
+            return (
+              <m.div key={msg.id} {...enter}>
+                <Message from={msg.role} className={`gd-msg ${goodie ? "" : "is-user"}`}>
+                  <Who goodie={goodie} />
+                  <MessageContent className={`gd-bubble ${goodie ? "is-goodie" : "is-user"}`}>
+                    {goodie ? (
+                      <MessageResponse isAnimating={busy && msg.id === messages.at(-1)?.id}>
+                        {msg.text}
+                      </MessageResponse>
+                    ) : (
+                      msg.text
+                    )}
+                  </MessageContent>
+                </Message>
+              </m.div>
+            );
+          })}
+
+          {awaitingFirstToken && (
+            <Message from="assistant" className="gd-msg" role="status">
+              <Who goodie />
+              <MessageContent className="gd-bubble is-goodie gd-typing">
+                <span className="sr-only">Goodie is typing</span>
+                <i aria-hidden="true" />
+                <i aria-hidden="true" />
+                <i aria-hidden="true" />
+              </MessageContent>
+            </Message>
+          )}
+
+          {(error || voiceError) && (
+            <Message from="assistant" className="gd-msg" role="alert">
+              <Who goodie />
+              <MessageContent className="gd-bubble is-error">
+                <p>
+                  {voiceError ?? (
+                    <>
+                      Sorry, I dropped the ball there. Give it another go, or ring us on{" "}
+                      <a href={PHONE_HREF}>{PHONE_DISPLAY}</a>.
+                    </>
+                  )}
+                </p>
+              </MessageContent>
+            </Message>
+          )}
+        </ConversationContent>
+        <ConversationScrollButton className="gd-round" aria-label="Jump to the latest message" />
+      </Conversation>
+      )}
+
+      <div className="gd-dock">
+        <PromptInput
+          className="gd-composer"
+          onSubmit={({ text }) => send(text)}
+        >
+          <PromptInputButton
+            onClick={toggleListening}
+            disabled={busy}
+            aria-label={listening ? "Stop listening" : "Speak your question"}
+            aria-pressed={listening}
+            className={`gd-round ${listening ? "is-on" : ""}`}
+          >
+            {listening ? <MicOff /> : <Mic />}
+          </PromptInputButton>
+          <PromptInputTextarea
+            className="gd-input"
+            placeholder="Type your question..."
+            aria-label="Message Goodie"
+            enterKeyHint="send"
+          />
+          <PromptInputSubmit
+            status={status}
+            onStop={stop}
+            variant="ghost"
+            size="icon-sm"
+            aria-label={busy ? "Stop the reply" : "Send message"}
+            className={`gd-send ${busy ? "is-stop" : ""}`}
+          >
+            {busy ? <Square fill="currentColor" /> : <ArrowUp />}
+          </PromptInputSubmit>
+        </PromptInput>
+        <p className="gd-fineprint">Chats go through our voice partner, ElevenLabs. Keep passwords and card numbers out of it.</p>
+      </div>
+    </section>
+  );
+}
+
+export function ElevenLabsMascot({ onClose, initialMode = "voice" }: ElevenLabsMascotProps) {
+  const reduce = useReducedMotion();
+  const [mode, setMode] = useState<"voice" | "private">(initialMode);
+  const [voiceReplyOn, setVoiceReplyOn] = useState(true);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const [sheet, setSheet] = useState(false);
@@ -60,6 +315,23 @@ export function ElevenLabsMascot({ onClose }: { onClose?: () => void }) {
     }
   };
 
+  const switchToPrivate = () => setMode("private");
+
+  const tabs = [
+    { id: "voice", label: "Talk", Icon: Mic },
+    { id: "private", label: "Chat", Icon: MessageCircle },
+  ] as const;
+
+  const onTabKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    if (mode === "voice") switchToPrivate();
+    else setMode("voice");
+    requestAnimationFrame(() =>
+      panelRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus(),
+    );
+  };
+
   return (
     <aside
       aria-label="Good'Ai Assistant"
@@ -91,16 +363,61 @@ export function ElevenLabsMascot({ onClose }: { onClose?: () => void }) {
               <h2 className="gd-title">Goodie</h2>
               <p className="gd-status">
                 <span aria-hidden="true" className="gd-dot" />
-                Here for a yarn
+                {mode === "voice" ? "Here for a yarn" : "Perth mate, online"}
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="gd-round" aria-label="Close Goodie">
-            <X />
-          </button>
+          <div className="flex items-center gap-2">
+            {mode === "private" && (
+              <button
+                type="button"
+                onClick={() => setVoiceReplyOn((v) => !v)}
+                className="gd-round"
+                aria-pressed={voiceReplyOn}
+                aria-label={voiceReplyOn ? "Mute spoken replies" : "Unmute spoken replies"}
+              >
+                {voiceReplyOn ? <Volume2 /> : <VolumeX />}
+              </button>
+            )}
+            <button type="button" onClick={onClose} className="gd-round" aria-label="Close Goodie">
+              <X />
+            </button>
+          </div>
         </header>
 
-        <GoodieVoice onEnquiry={onClose} />
+        <div role="tablist" aria-label="How do you want to talk to Goodie?" className="gd-tabs" onKeyDown={onTabKey}>
+          {tabs.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`goodie-tab-${id}`}
+              aria-selected={mode === id}
+              aria-controls="goodie-tabpanel"
+              tabIndex={mode === id ? 0 : -1}
+              onClick={() => (id === "voice" ? setMode("voice") : switchToPrivate())}
+              className="gd-tab"
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          role="tabpanel"
+          id="goodie-tabpanel"
+          aria-labelledby={`goodie-tab-${mode}`}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          {mode === "voice" ? (
+            <GoodieVoice onSwitchToChat={switchToPrivate} />
+          ) : (
+            <GoodieChatProvider>
+              <PrivateAiChatSection voiceReplyOn={voiceReplyOn} />
+            </GoodieChatProvider>
+          )}
+        </div>
       </m.div>
     </aside>
   );

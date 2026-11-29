@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ConversationProvider,
   useConversationControls,
   useConversationMode,
   useConversationStatus,
 } from "@elevenlabs/react";
-import { Send, Mic, MicOff, PhoneOff, RotateCcw } from "lucide-react";
+import { MessageCircle, Mic, MicOff, PhoneOff, RotateCcw } from "lucide-react";
 import { ELEVENLABS_AGENT_ID } from "@/lib/elevenlabs";
 import { SURVEY_URL } from "@/lib/links";
 
@@ -58,19 +58,19 @@ const COPY: Record<
   },
   ended: {
     title: "That's the call done",
-    sub: "Thanks for the chat. Want another go, or leave an enquiry?",
+    sub: "Thanks for the chat. Want another go, or type it out instead?",
     label: "Talk again",
     icon: "again",
   },
   blocked: {
     title: "The mic's blocked",
-    sub: "Tap the little lock or mic icon next to the web address, allow the microphone, then try again. You can also leave an enquiry.",
+    sub: "Tap the little lock or mic icon next to the web address, allow the microphone, then try again. Or just type to Goodie.",
     label: "Try the mic again",
     icon: "off",
   },
   unavailable: {
     title: "Voice is having a rest",
-    sub: "Goodie can't take calls through the website right now. Leave an enquiry and the team will get back to you.",
+    sub: "Goodie can't take calls through the website right now. You can try text chat or leave an enquiry.",
     label: "Voice unavailable",
     icon: "off",
   },
@@ -83,12 +83,12 @@ export function VoiceStage({
   state,
   onStart,
   onEnd,
-  onEnquiry,
+  onSwitchToChat,
 }: {
   state: VoiceState;
   onStart?: () => void;
   onEnd?: () => void;
-  onEnquiry?: () => void;
+  onSwitchToChat?: () => void;
 }) {
   const c = COPY[state];
   const live = state === "listening" || state === "speaking";
@@ -116,10 +116,15 @@ export function VoiceStage({
 
       {(state === "blocked" || state === "unavailable" || state === "ended") && (
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <Link href={SURVEY_URL} className="gd-pill is-solid" onClick={onEnquiry}>
-            <Send aria-hidden="true" />
-            Leave an enquiry
-          </Link>
+          <button type="button" className="gd-pill is-solid" onClick={onSwitchToChat}>
+            <MessageCircle aria-hidden="true" />
+            Type to Goodie
+          </button>
+          {state === "unavailable" && (
+            <Link className="gd-pill" href={SURVEY_URL}>
+              Leave an enquiry
+            </Link>
+          )}
         </div>
       )}
 
@@ -130,19 +135,12 @@ export function VoiceStage({
   );
 }
 
-function GoodieVoiceLive({ onEnquiry }: { onEnquiry?: () => void }) {
+function GoodieVoiceLive({ onSwitchToChat }: { onSwitchToChat: () => void }) {
   const { startSession, endSession } = useConversationControls();
   const { status } = useConversationStatus();
   const { isSpeaking } = useConversationMode();
   const [phase, setPhase] = useState<"idle" | "mic" | "blocked" | "unavailable" | "ended">("idle");
   const [prevStatus, setPrevStatus] = useState(status);
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
 
   // Adjust state while rendering (React's recommended pattern) instead of in an effect.
   if (prevStatus !== status) {
@@ -165,8 +163,6 @@ function GoodieVoiceLive({ onEnquiry }: { onEnquiry?: () => void }) {
       setPhase(name === "NotFoundError" ? "unavailable" : "blocked");
       return;
     }
-    // The panel may have closed while the permission prompt was up: do not open a call nobody can end.
-    if (!mounted.current) return;
     try {
       startSession({
         agentId: ELEVENLABS_AGENT_ID,
@@ -182,14 +178,14 @@ function GoodieVoiceLive({ onEnquiry }: { onEnquiry?: () => void }) {
   if (status === "connecting") state = "connecting";
   else if (status === "connected") state = isSpeaking ? "speaking" : "listening";
 
-  return <VoiceStage state={state} onStart={start} onEnd={endSession} onEnquiry={onEnquiry} />;
+  return <VoiceStage state={state} onStart={start} onEnd={endSession} onSwitchToChat={onSwitchToChat} />;
 }
 
 /** Voice through ElevenLabs' own React SDK, with our UI. Nothing starts until the visitor taps. */
-export function GoodieVoice({ onEnquiry }: { onEnquiry?: () => void }) {
+export function GoodieVoice({ onSwitchToChat }: { onSwitchToChat: () => void }) {
   return (
     <ConversationProvider>
-      <GoodieVoiceLive onEnquiry={onEnquiry} />
+      <GoodieVoiceLive onSwitchToChat={onSwitchToChat} />
     </ConversationProvider>
   );
 }
