@@ -67,3 +67,10 @@
     animation: none !important;
   }
 }
+
+/* Promise-strip sparks: one slow turn, like a leaf-shadow drifting. */
+@keyframes sparkTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
