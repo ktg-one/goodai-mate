@@ -47,17 +47,6 @@ export function validateBlogPostContract(post: BlogPostContract): { ok: boolean;
   return { ok: errors.length === 0, errors };
 }
 
-export interface ChatSessionRequestContract {
-  message: string;
-  history?: Array<{ role: "user" | "assistant"; content: string }>;
-}
-
-export interface ChatSessionResponseContract {
-  ok: boolean;
-  model: string;
-  reply: string;
-}
-
 /**
  * Guardrails for /admin-engine, navigation, and brand copy so agents do not
  * re-introduce rejected labels or verbose boilerplate.

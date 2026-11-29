@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   SITE_INVARIANTS,
   isValidBlogCoverImage,
@@ -76,14 +76,13 @@ test("Admin Engine contract: no Arm 01..04, GCP Sydney, APIs & webhooks, Your ex
   }
 });
 
-test("Chatbot contract: /api/chat/session has >=20s wakeup timeout and zero-503 Goodie fallback", () => {
-  const routeSource = readFileSync(new URL("../app/api/chat/session/route.ts", import.meta.url), "utf8");
-  assert.match(routeSource, /buildSmartFallbackReply/, "route.ts must include buildSmartFallbackReply fallback");
-  assert.ok(
-    !routeSource.includes("status: 503"),
-    "route.ts must never return a raw 503 error to the visitor when the NAS is waking up",
-  );
-  assert.match(routeSource, /25_000/, "route.ts must allow a 25s timeout for NAS cold wakeups");
+test("Chatbot contract: /api/chat is one thin AI SDK route with a maxDuration, and the old session routes are gone", () => {
+  const routeSource = readFileSync(new URL("../app/api/chat/route.ts", import.meta.url), "utf8");
+  assert.match(routeSource, /export async function POST/, "app/api/chat/route.ts must export POST");
+  assert.match(routeSource, /export const maxDuration = \d+/, "app/api/chat/route.ts must set maxDuration");
+  assert.doesNotMatch(routeSource, /ts\.net|createOpenAICompatible/, "chat must reach the model through AI Gateway, not a private host");
+  assert.equal(existsSync(new URL("../app/api/chat/session/route.ts", import.meta.url)), false, "old /api/chat/session must stay deleted");
+  assert.equal(existsSync(new URL("../app/api/chat/session-v2/route.ts", import.meta.url)), false, "old /api/chat/session-v2 must stay deleted");
 });
 
 test("Preloader fails open: JS wait is capped and CSS hides the loader if JS never removes it", () => {
@@ -113,7 +112,10 @@ test("Contact path: Resend calls and the form submit all have timeouts, route se
   const route = readFileSync(new URL("../app/api/contact/route.ts", import.meta.url), "utf8");
   const card = readFileSync(new URL("../components/studio/SussTheFussCard.tsx", import.meta.url), "utf8");
   assert.match(route, /export const maxDuration\s*=\s*30/, "contact route must set maxDuration = 30");
-  const routeTimeouts = route.match(/AbortSignal\.timeout\(6000\)/g) ?? [];
-  assert.ok(routeTimeouts.length >= 2, "both Resend fetches need AbortSignal.timeout(6000)");
+  // Delivery moved to lib/lead-delivery.ts: one Resend send() helper, used for the sender and for the 403 fallback.
+  const delivery = readFileSync(new URL("../lib/lead-delivery.ts", import.meta.url), "utf8");
+  assert.match(route, /deliverLead/, "contact route must use the shared delivery path");
+  assert.match(delivery, /AbortSignal\.timeout\(6000\)/, "the Resend fetch needs AbortSignal.timeout(6000)");
+  assert.equal((delivery.match(/await send\(/g) ?? []).length, 2, "the Resend send helper runs for the first try and the fallback");
   assert.match(card, /AbortSignal\.timeout\(35000\)/, "form submit must time out after 35s (longer than the 30s server cap)");
 });
