@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Paste kit/lab-kit.js into every page between <!-- lab-kit:start --> and <!-- lab-kit:end -->,
-// so the page is ONE self-contained file (three.js still comes from the pinned CDN).
+// so the page is ONE self-contained file (three.js comes from the vendored copy named in the page import map).
 //   node scripts/inline.mjs examples/turbofan.html [more.html ...]
 //   node scripts/inline.mjs --link examples/turbofan.html   (back to <script src> for kit development)
 import { readFileSync, writeFileSync } from 'node:fs'

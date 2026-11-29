@@ -110,7 +110,7 @@ export function ContactSection() {
           <a href={PHONE_HREF} className="text-link"><span>Prefer to call? </span><strong>{PHONE_DISPLAY}</strong></a>
         </div>
         <Magnetic strength={0.3}>
-          <Link href={SURVEY_URL} className="contact-link" aria-label="Open the intake form"><ArrowUpRight /><span>Open the form.</span></Link>
+          <Link href={SURVEY_URL} className="contact-link"><ArrowUpRight /><span>Open the form.</span></Link>
         </Magnetic>
       </div>
     </section>

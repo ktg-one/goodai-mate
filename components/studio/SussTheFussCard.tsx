@@ -5,7 +5,7 @@
 // own words and asks where to send the fix. The questions are fixed (see
 // lib/suss-interview.ts); no model writes any of this.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { m, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2, Sparkles } from "lucide-react";
@@ -33,22 +33,18 @@ export function SussTheFussCard() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const headingRef = useRef<HTMLElement | null>(null);
-  const setHeading = (node: HTMLElement | null) => {
-    headingRef.current = node;
-  };
   const moved = useRef(false);
+  const setHeading = useCallback((node: HTMLElement | null) => {
+    if (node && moved.current) {
+      moved.current = false;
+      node.focus();
+    }
+  }, []);
 
   const total = QUESTION_KEYS.length;
   const atSummary = step >= total;
   const question = atSummary ? null : questionFor(QUESTION_KEYS[step], answers);
   const bottleneck = buildBottleneck(answers);
-
-  // After moving between steps, put focus on the new heading so keyboard and
-  // screen-reader users land on the next question, not on a button that left.
-  useEffect(() => {
-    if (moved.current) headingRef.current?.focus();
-  }, [step]);
 
   const goTo = (next: number) => {
     moved.current = true;
@@ -64,8 +60,8 @@ export function SussTheFussCard() {
       }));
       return;
     }
-    // A new headache has different follow-ups, so the old follow-up no longer applies.
-    setAnswers((prev) => (key === "headache" && prev.headache !== id ? { ...prev, headache: id, stall: undefined } : { ...prev, [key]: id }));
+    // A new headache has different follow-ups, so the previous answers no longer apply.
+    setAnswers((prev) => (key === "headache" && prev.headache !== id ? { ...EMPTY_ANSWERS, headache: id } : { ...prev, [key]: id }));
     goTo(step + 1);
   };
 
@@ -143,7 +139,7 @@ export function SussTheFussCard() {
                 {question.title}
               </legend>
               {question.hint && <p className="step-optional">{question.hint}</p>}
-              <div className="suss-chips">
+              <div className="suss-chips pr-32 md:pr-0">
                 {question.options.map((option) => {
                   const selected = question.multiple ? answers.costs.includes(option.id) : answers[question.key] === option.id;
                   return (
@@ -198,7 +194,7 @@ export function SussTheFussCard() {
               <textarea
                 id="fuss-note"
                 rows={2}
-                disabled={submitted}
+                disabled={submitting || submitted}
                 value={extra}
                 onChange={(event) => setExtra(event.target.value)}
                 placeholder="e.g. ‘Mondays are the worst. The phone doesn’t stop until lunch.’"
@@ -214,7 +210,7 @@ export function SussTheFussCard() {
                   type="text"
                   required
                   autoComplete="email"
-                  disabled={submitted}
+                  disabled={submitting || submitted}
                   value={contact}
                   onChange={(event) => setContact(event.target.value)}
                   placeholder="Mobile number or email"
@@ -252,7 +248,7 @@ export function SussTheFussCard() {
               </p>
               {!submitted && (
                 <div className="suss-nav">
-                  <button type="button" className="text-link suss-back" onClick={() => goTo(total - 1)}>
+                  <button type="button" className="text-link suss-back" disabled={submitting} onClick={() => goTo(total - 1)}>
                     <ArrowLeft size={15} aria-hidden="true" /> Change an answer
                   </button>
                 </div>

@@ -4,10 +4,8 @@
 // the soft terracotta blob, the olive half-domes and the thin ring from the
 // social kit. At rest it reads as the flat brand graphic.
 //
-// Scroll is the ScrollStory pin hack: pin + scrub, pinSpacing false, endTrigger
-// on the last page section. The canvas stays put until the rest of the page's
-// ScrollTriggers have finished. No duration math — progress is the pin's
-// progress. Decorative only: hidden from assistive tech, no pointer events.
+// The canvas pins and scrubs while the hero leaves the viewport. It is
+// decorative, hidden from assistive tech, and ignores pointer events.
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
@@ -298,12 +296,12 @@ export function BrandShapes() {
     if (!reduceMotion) {
       media.add("(min-width: 761px)", () => {
         const hero = host.closest(".hero") ?? document.querySelector<HTMLElement>(".hero") ?? host;
-        // pinReparent lifts the canvas to body so it outlasts the hero's own pin.
-        // end: "max" = stay pinned until the page cannot scroll. No duration.
+        // Pin from the top of the hero until it leaves the viewport, before
+        // the following sections cover the canvas.
         const trigger = ScrollTrigger.create({
           trigger: hero,
           start: "top top",
-          end: "max",
+          end: "bottom top",
           pin: host,
           pinSpacing: false,
           pinReparent: true,
@@ -319,8 +317,9 @@ export function BrandShapes() {
             host.classList.toggle("is-pinned", self.isActive);
           },
         });
-        requestAnimationFrame(() => ScrollTrigger.refresh());
+        const refreshFrame = requestAnimationFrame(() => ScrollTrigger.refresh());
         return () => {
+          cancelAnimationFrame(refreshFrame);
           trigger.kill();
           host.classList.remove("is-pinned");
           delete host.dataset.progress;
