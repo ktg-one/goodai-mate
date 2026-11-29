@@ -106,16 +106,19 @@ export async function POST(request: Request) {
       writer.write({ type: "start" });
       let wrote = false;
       let reader: ReadableStreamDefaultReader<Parameters<typeof writer.write>[0]> | undefined;
+      // The SDK's timeout.firstChunkMs only starts once response headers arrive, so a model that never answers
+      // would not trip it. Own the deadline: it covers connect, headers and first token, and stops at the first token.
+      const giveUp = new AbortController();
+      const firstTokenTimer = setTimeout(() => giveUp.abort(), FIRST_TOKEN_TIMEOUT_MS);
       try {
         const result = streamText({
           model,
           instructions: SYSTEM_PROMPT,
           messages: modelMessages,
           temperature: 0.4,
-          // Client cancel stops the model call; a model that sends nothing for 15 s of the 25 s budget is
-          // abandoned so the fallback below still has time to reach the visitor.
-          abortSignal: request.signal,
-          timeout: { firstChunkMs: FIRST_TOKEN_TIMEOUT_MS },
+          // Client cancel stops the model call; a model silent for 15 s of the 25 s budget is abandoned
+          // so the fallback below still has time to reach the visitor.
+          abortSignal: AbortSignal.any([request.signal, giveUp.signal]),
         });
         reader = toUIMessageStream({ stream: result.stream, sendStart: false }).getReader();
         for (;;) {
@@ -127,7 +130,10 @@ export async function POST(request: Request) {
           }
           if (value.type === "error" && !wrote) throw new Error(value.errorText);
           writer.write(value);
-          if (value.type === "text-delta") wrote = true;
+          if (value.type === "text-delta") {
+            wrote = true;
+            clearTimeout(firstTokenTimer);
+          }
         }
       } catch (error) {
         if (request.signal.aborted) return;
@@ -138,6 +144,7 @@ export async function POST(request: Request) {
         writer.write({ type: "text-delta", id: "fallback", delta: buildSmartFallbackReply(lastUserText) });
         writer.write({ type: "text-end", id: "fallback" });
       } finally {
+        clearTimeout(firstTokenTimer);
         if (reader) {
           await reader.cancel().catch(() => undefined);
           reader.releaseLock();
