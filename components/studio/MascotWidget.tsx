@@ -4,10 +4,10 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Mascot } from "page-mascot";
-import { Phone, MessageSquare, Mic, Send, X } from "lucide-react";
+import { Phone, Mic, Send, X } from "lucide-react";
 import { GoodieFace, LeafShadow } from "@/components/studio/goodie/GoodieArt";
 import "@/app/goodie-widget.css";
-import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/links";
+import { PHONE_DISPLAY, PHONE_HREF, SURVEY_URL } from "@/lib/links";
 
 const ElevenLabsMascot = dynamic(
   () => import("./ElevenLabsMascot").then((mod) => mod.ElevenLabsMascot),
@@ -20,14 +20,12 @@ const ElevenLabsMascot = dynamic(
 export function MascotWidget() {
   const [open, setOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
-  const [assistantMode, setAssistantMode] = useState<"voice" | "private">("voice");
   const panelRef = useRef<HTMLDivElement>(null);
   const mascotRef = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
 
   useEffect(() => {
     const handleOpenVoice = () => {
-      setAssistantMode("voice");
       setVoiceOpen(true);
       setOpen(false);
     };
@@ -56,7 +54,7 @@ export function MascotWidget() {
     button?.setAttribute("aria-controls", "goodie-panel");
   });
 
-  // When the chat/voice panel closes, the launcher mounts again: hand focus back to it.
+  // When the voice panel closes, the launcher mounts again: hand focus back to it.
   useEffect(() => {
     if (voiceOpen || !restoreFocus.current) return;
     restoreFocus.current = false;
@@ -76,11 +74,9 @@ export function MascotWidget() {
       {/* Voice Assistant Panel - rendered seamlessly without a colliding duplicate button */}
       {voiceOpen && (
         <ElevenLabsMascot
-          initialMode={assistantMode}
           onClose={() => {
             restoreFocus.current = true;
             setVoiceOpen(false);
-            setAssistantMode("voice");
           }}
         />
       )}
@@ -131,7 +127,6 @@ export function MascotWidget() {
                   type="button"
                   onClick={() => {
                     setOpen(false);
-                    setAssistantMode("voice");
                     setVoiceOpen(true);
                   }}
                   className="gd-action"
@@ -142,21 +137,6 @@ export function MascotWidget() {
                     <small>Have a yarn out loud</small>
                   </span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    setAssistantMode("private");
-                    setVoiceOpen(true);
-                  }}
-                  className="gd-action is-ink"
-                >
-                  <span className="gd-action-ico" aria-hidden="true"><MessageSquare /></span>
-                  <span>
-                    Type to Goodie
-                    <small>Ask a question in writing</small>
-                  </span>
-                </button>
                 <a href={PHONE_HREF} className="gd-action is-sage">
                   <span className="gd-action-ico" aria-hidden="true"><Phone /></span>
                   <span>
@@ -164,7 +144,7 @@ export function MascotWidget() {
                     <small>Talk to the team</small>
                   </span>
                 </a>
-                <Link href="/contact" className="gd-action is-sage" onClick={() => setOpen(false)}>
+                <Link href={SURVEY_URL} className="gd-action is-sage" onClick={() => setOpen(false)}>
                   <span className="gd-action-ico" aria-hidden="true"><Send /></span>
                   <span>
                     Leave your details

@@ -10,7 +10,7 @@ export const maxDuration = 30;
 /**
  * Lead alert: emails the enquiry via Resend and/or direct Google Workspace Gmail SMTP,
  * plus signed webhook to Proxmox NAS gai-n8n. Never reports success unless at least one mail transport accepted it.
- * The delivery itself lives in lib/lead-delivery.ts, shared with the chat's captureLead tool.
+ * The delivery itself lives in lib/lead-delivery.ts.
  */
 export async function POST(request: Request) {
   const limited = limitRequest(request, "contact", { limit: 5, globalLimit: 40, windowMs: 60_000 });
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  // The contact form never sets a name or a source: those belong to the chat tool, so they are dropped here.
+  // Select the fields the public enquiry form accepts.
   const lead = formatLeadPayload({ contact: body.contact, note: body.note, headaches: body.headaches, website: body.website });
 
   // Honeypot: bots fill the hidden field. Pretend nothing happened, send nothing.

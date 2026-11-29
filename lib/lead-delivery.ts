@@ -28,7 +28,7 @@ export interface LeadDeliveryDeps {
 
 /**
  * The one lead delivery path: email through Resend and/or Workspace Gmail SMTP to the owner, then the best-effort
- * HMAC-signed webhook. Shared by POST /api/contact and the chat's captureLead tool.
+ * HMAC-signed webhook used by POST /api/contact.
  * Reports ok only when at least one mail transport accepted the lead.
  */
 export async function deliverLead(lead: FormattedLead, deps: LeadDeliveryDeps = {}): Promise<LeadDeliveryResult> {

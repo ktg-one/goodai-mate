@@ -71,9 +71,6 @@ export default function Privacy() {
           </ul>
         </li>
         <li>
-          <strong>Goodie Text Chat:</strong> When you use Goodie’s text chat, Vercel AI Gateway and the configured AI model provider (Anthropic by default) process your messages to generate replies. If you share contact details and ask us to follow up, Goodie can pass those details and a summary of your enquiry to our team.
-        </li>
-        <li>
           <strong>Automated Site Telemetry:</strong> Standard server logs, IP addresses, browser types, and interaction timestamps captured via CDN edge nodes.
         </li>
       </ol>
@@ -82,7 +79,6 @@ export default function Privacy() {
       <p>We collect and process information exclusively to:</p>
       <ul className="list-disc pl-5 space-y-1 my-3">
         <li>Evaluate, respond to, and fulfill commercial inquiries submitted via our CTA;</li>
-        <li>Respond to Goodie text chat messages and follow up on enquiries where requested;</li>
         <li>Stream real-time synthesized voice responses during browser-based demonstrations;</li>
         <li>Maintain platform cybersecurity, block automated bots, and prevent prompt injection or abuse;</li>
         <li>Satisfy statutory obligations under Western Australian and Commonwealth law.</li>

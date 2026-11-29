@@ -76,13 +76,16 @@ test("Admin Engine contract: no Arm 01..04, GCP Sydney, APIs & webhooks, Your ex
   }
 });
 
-test("Chatbot contract: /api/chat is one thin AI SDK route with a maxDuration, and the old session routes are gone", () => {
-  const routeSource = readFileSync(new URL("../app/api/chat/route.ts", import.meta.url), "utf8");
-  assert.match(routeSource, /export async function POST/, "app/api/chat/route.ts must export POST");
-  assert.match(routeSource, /export const maxDuration = \d+/, "app/api/chat/route.ts must set maxDuration");
-  assert.doesNotMatch(routeSource, /ts\.net|createOpenAICompatible/, "chat must reach the model through AI Gateway, not a private host");
-  assert.equal(existsSync(new URL("../app/api/chat/session/route.ts", import.meta.url)), false, "old /api/chat/session must stay deleted");
-  assert.equal(existsSync(new URL("../app/api/chat/session-v2/route.ts", import.meta.url)), false, "old /api/chat/session-v2 must stay deleted");
+test("Goodie offers ElevenLabs voice and directs written enquiries to intake", () => {
+  for (const route of ["chat", "chat/session", "chat/session-v2"]) {
+    assert.equal(existsSync(new URL(`../app/api/${route}/route.ts`, import.meta.url)), false);
+  }
+  const launcher = readFileSync(new URL("../components/studio/MascotWidget.tsx", import.meta.url), "utf8");
+  const voice = readFileSync(new URL("../components/studio/goodie/GoodieVoice.tsx", import.meta.url), "utf8");
+  assert.match(launcher, /href=\{SURVEY_URL\}/);
+  assert.match(voice, /href=\{SURVEY_URL\}/);
+  assert.match(voice, /@elevenlabs\/react/);
+  assert.doesNotMatch(launcher, /Type to Goodie/);
 });
 
 test("Preloader fails open: JS wait is capped and CSS hides the loader if JS never removes it", () => {

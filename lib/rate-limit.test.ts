@@ -85,7 +85,7 @@ test("expired buckets are deleted on sweep (no empty Map leak)", () => {
   while (Date.now() - start < 5) {
     /* spin */
   }
-  _forceSweepForTests(1);
+  _forceSweepForTests();
   assert.equal(_bucketCountForTests(), 0);
 });
 
@@ -96,4 +96,17 @@ test("bucket map enforces a hard cap via eviction", () => {
   }
   assert.ok(_bucketCountForTests() <= 5000);
   assert.equal(_bucketCountForTests(), 50);
+});
+
+
+test("a sweep expires short buckets without resetting the lead limit", (t) => {
+  _resetRateLimitForTests();
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const leadLimit = { limit: 1, windowMs: 600_000 };
+  assert.equal(rateLimit("lead", leadLimit).ok, true);
+  assert.equal(rateLimit("chat").ok, true);
+  t.mock.timers.tick(61_000);
+  _forceSweepForTests();
+  assert.equal(_bucketCountForTests(), 1);
+  assert.equal(rateLimit("lead", leadLimit).ok, false);
 });
