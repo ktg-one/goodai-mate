@@ -20,7 +20,20 @@ export type Inline =
 const IMAGE_RE = /^!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)$/;
 const HEADING_RE = /^(#{1,6})\s+(.*)$/;
 const UL_RE = /^[-*]\s+/;
-const OL_RE = /^\d+\.\s+/;
+// CommonMark: a marker is 1 to 9 digits, a dot and a space. Only "1." may interrupt a paragraph.
+const OL_RE = /^(\d{1,9})\.\s+/;
+const OL_INTERRUPT_RE = /^1\.\s+/;
+const YEAR_RE = /^\d{4}\.\s+/;
+
+// A line opening a block with "2024. " is prose, not a list, unless the next line is "2025. ".
+function isListStart(lines: string[], i: number): boolean {
+  const t = lines[i].trim();
+  const n = OL_RE.exec(t);
+  if (!n) return false;
+  if (!YEAR_RE.test(t)) return true;
+  const next = i + 1 < lines.length ? OL_RE.exec(lines[i + 1].trim()) : null;
+  return next !== null && Number(next[1]) === Number(n[1]) + 1;
+}
 
 const SITE_ORIGIN = "https://www.goodai.au";
 
@@ -172,7 +185,7 @@ export function parseBlocks(markdown: string, postTitle: string): Block[] {
       continue;
     }
 
-    if (OL_RE.test(trimmed)) {
+    if (isListStart(lines, i)) {
       const items: string[] = [];
       while (i < lines.length && OL_RE.test(lines[i].trim())) {
         items.push(lines[i].trim().replace(OL_RE, ""));
@@ -196,7 +209,7 @@ export function parseBlocks(markdown: string, postTitle: string): Block[] {
         isRuleLine(t) ||
         IMAGE_RE.test(t) ||
         UL_RE.test(t) ||
-        OL_RE.test(t)
+        OL_INTERRUPT_RE.test(t)
       ) {
         break;
       }

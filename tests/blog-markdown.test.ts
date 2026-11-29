@@ -175,3 +175,53 @@ test("site-relative links that stay on our origin still link", () => {
   assert.deepEqual(hrefs("[a](https://example.com/x)"), [["https://example.com/x", true]]);
   assert.deepEqual(parse("![ok](/images/a.png)"), [{ type: "image", alt: "ok", src: "/images/a.png" }]);
 });
+
+
+// Review 336, comment 3: CommonMark list-marker rules. A marker is 1 to 9 digits, a dot and a space;
+// only a list that starts at 1 may interrupt a paragraph; bullets may always interrupt one.
+test("a wrapped paragraph line starting with a year stays prose", () => {
+  assert.deepEqual(parse("It was a long road.\n2024. A big year for us."), [
+    { type: "p", text: "It was a long road. 2024. A big year for us." },
+  ]);
+});
+
+test("an ordered list that does not start at 1 cannot interrupt a paragraph", () => {
+  assert.deepEqual(parse("Words\n2. two\n3. three"), [{ type: "p", text: "Words 2. two 3. three" }]);
+});
+
+test("a paragraph followed straight away by 1. and 2. is paragraph plus list", () => {
+  assert.deepEqual(parse("Steps:\n1. a\n2. b\n3. c"), [
+    { type: "p", text: "Steps:" },
+    { type: "ol", items: ["a", "b", "c"] },
+  ]);
+});
+
+test("a list starting at 3 after a blank line is still a list", () => {
+  assert.deepEqual(parse("Words\n\n3. c\n4. d"), [
+    { type: "p", text: "Words" },
+    { type: "ol", items: ["c", "d"] },
+  ]);
+});
+
+test("a block opening with a year and a dot is prose unless the next line continues the sequence", () => {
+  assert.deepEqual(parse("2024. A big year\nand then some."), [{ type: "p", text: "2024. A big year and then some." }]);
+  assert.deepEqual(parse("1999. Alone"), [{ type: "p", text: "1999. Alone" }]);
+  assert.deepEqual(parse("2024. First\n2025. Second"), [{ type: "ol", items: ["First", "Second"] }]);
+  assert.deepEqual(parse("10. ten\n11. eleven"), [{ type: "ol", items: ["ten", "eleven"] }]);
+});
+
+test("a list marker is at most 9 digits", () => {
+  assert.deepEqual(parse("123456789. ok"), [{ type: "ol", items: ["ok"] }]);
+  assert.deepEqual(parse("1234567890. nope"), [{ type: "p", text: "1234567890. nope" }]);
+});
+
+test("bullets still interrupt a paragraph", () => {
+  assert.deepEqual(parse("Words\n- a\n- b"), [
+    { type: "p", text: "Words" },
+    { type: "ul", items: ["a", "b"] },
+  ]);
+  assert.deepEqual(parse("Words\n* a"), [
+    { type: "p", text: "Words" },
+    { type: "ul", items: ["a"] },
+  ]);
+});
