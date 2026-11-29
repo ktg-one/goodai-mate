@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { getPublishedPostBySlug, getPublishedPosts } from "@/lib/instatic";
+import { localBlogImage } from "@/lib/blog-images";
 import { parseBlocks, parseInline, type Block } from "@/lib/blog-markdown";
 import { SURVEY_URL } from "@/lib/links";
 import { ogDefaults, twitterDefaults } from "@/lib/seo";
@@ -165,7 +166,7 @@ function renderBlocks(blocks: Block[]): ReactNode[] {
         return (
           <figure key={i} className="blog-figure">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={block.src} alt={block.alt || "Blog illustration"} loading="lazy" />
+            <img src={localBlogImage(block.src)} alt={block.alt || "Blog illustration"} loading="lazy" />
             {block.alt && <figcaption>{block.alt}</figcaption>}
           </figure>
         );
@@ -208,7 +209,7 @@ export default async function BlogPostPage({ params }: Props) {
             <div className="blog-article-arch">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={post.coverImage}
+                src={localBlogImage(post.coverImage)}
                 alt={post.title}
                 className="blog-arch-sketch"
               />
