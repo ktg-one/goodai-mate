@@ -1,7 +1,9 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
+  fetchPublishedPosts,
   getInstaticBaseUrl,
+  getPublishedPosts,
   normalizePost,
   type InstaticEntry,
   type InstaticPostCells,
@@ -160,5 +162,67 @@ describe("lib/instatic.ts", () => {
     };
     const bodyImgPost = normalizePost(markdownBodyEntry, baseUrl);
     assert.equal(bodyImgPost.coverImage, `${baseUrl}/uploads/body-art.png`);
+  });
+});
+
+describe("CMS fetch: timeout and no cached empty list", () => {
+  const goodEntry = {
+    id: "p1",
+    tableSlug: "posts",
+    slug: "hello",
+    status: "published",
+    cells: { title: "Hello", slug: "hello", body: "Body text." },
+  };
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const originalFetch = globalThis.fetch;
+  const originalPhase = process.env.NEXT_PHASE;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    if (originalPhase === undefined) delete process.env.NEXT_PHASE;
+    else process.env.NEXT_PHASE = originalPhase;
+  });
+
+  it("fetchPublishedPosts returns normalized posts on a healthy response", async () => {
+    const posts = await fetchPublishedPosts((async () => json(200, { entries: [goodEntry] })) as typeof fetch);
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].slug, "hello");
+  });
+
+  it("fetchPublishedPosts rejects on a non-OK status", async () => {
+    await assert.rejects(
+      fetchPublishedPosts((async () => json(500, {})) as typeof fetch),
+      /CMS HTTP 500/,
+    );
+  });
+
+  it("fetchPublishedPosts rejects when entries is not an array", async () => {
+    await assert.rejects(fetchPublishedPosts((async () => json(200, { entries: "nope" })) as typeof fetch));
+  });
+
+  it("fetchPublishedPosts passes an AbortSignal so a stalled CMS cannot hang", async () => {
+    let seen: RequestInit | undefined;
+    await fetchPublishedPosts((async (_url: unknown, init?: RequestInit) => {
+      seen = init;
+      return json(200, { entries: [] });
+    }) as typeof fetch);
+    assert.ok(seen?.signal instanceof AbortSignal);
+  });
+
+  it("getPublishedPosts returns [] during next build so a down CMS never fails the build", async () => {
+    process.env.NEXT_PHASE = "phase-production-build";
+    globalThis.fetch = (async () => {
+      throw new Error("network down");
+    }) as typeof fetch;
+    assert.deepEqual(await getPublishedPosts(), []);
+  });
+
+  it("getPublishedPosts throws at runtime so ISR keeps the last good page instead of caching an empty blog", async () => {
+    delete process.env.NEXT_PHASE;
+    globalThis.fetch = (async () => {
+      throw new Error("network down");
+    }) as typeof fetch;
+    await assert.rejects(getPublishedPosts(), /network down/);
   });
 });

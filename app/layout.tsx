@@ -7,6 +7,7 @@ import "./studio-controls.css";
 import { StudioHeader, StudioFooter } from "@/components/studio/Shell";
 import { LazyMotionProvider } from "@/components/providers/LazyMotionProvider";
 import { PHONE_E164, LEAD_EMAIL } from "@/lib/links";
+import { SITE_URL } from "@/lib/seo";
 
 // Dynamic imports for client-only components (code-split but still SSR-safe)
 const Preloader = dynamic(() => import("@/components/ui/Preloader").then((m) => m.Preloader));
@@ -14,21 +15,10 @@ const MascotWidget = dynamic(() => import("@/components/studio/MascotWidget").th
 const SmoothScroll = dynamic(() => import("@/components/studio/SmoothScroll").then((m) => m.SmoothScroll));
 const Analytics = dynamic(() => import("@vercel/analytics/next").then((m) => m.Analytics));
 
-function resolveSiteUrl() {
-  try {
-    const raw = process.env.NEXT_PUBLIC_SITE_URL || "https://goodai.au";
-    return new URL(raw).toString();
-  } catch {
-    return "https://goodai.au";
-  }
-}
-
-const siteUrl = resolveSiteUrl();
-
 export const metadata: Metadata = {
   title: { default: "Good'Ai — Good work. More life.", template: "%s — Good'Ai" },
   description: "Practical AI and automation for businesses with better things to do. Voice agents, connected workflows and custom assistants. Built in Perth, working everywhere.",
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   robots: {
     index: true,
     follow: true,
@@ -43,7 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Good'Ai — Good work. More life.",
     description: "Less chasing. Less copying. More of the work you actually care about.",
-    url: siteUrl,
+    url: `${SITE_URL}/`,
     siteName: "Good'Ai",
     locale: "en_AU",
     type: "website",
@@ -60,7 +50,7 @@ const localBusinessJsonLd = {
   "@context": "https://schema.org",
   "@type": "ProfessionalService",
   name: "Good'Ai",
-  url: siteUrl,
+  url: SITE_URL,
   description: "AI voice agents and automation studio.",
   telephone: PHONE_E164,
   email: LEAD_EMAIL,

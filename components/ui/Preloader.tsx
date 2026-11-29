@@ -23,7 +23,11 @@ export function Preloader() {
         // the middle of its own animation.
         const minimumDisplay = new Promise<void>((resolve) => window.setTimeout(resolve, 2200));
 
-        Promise.all([windowLoaded, fontsReady, minimumDisplay]).then(() => {
+        // Never wait longer than this for load/fonts; the CSS failsafe in
+        // globals.css ([data-preloader], 10s) covers the case where JS never runs.
+        const maxWait = new Promise<void>((resolve) => window.setTimeout(resolve, 8000));
+
+        Promise.race([Promise.all([windowLoaded, fontsReady, minimumDisplay]), maxWait]).then(() => {
             if (disposed) return;
             requestAnimationFrame(() => requestAnimationFrame(() => {
                 if (disposed) return;
@@ -50,6 +54,7 @@ export function Preloader() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.45, ease: "easeOut" }}
                     className="fixed inset-0 z-[99999] flex items-center justify-center bg-brand-paper text-brand-ink"
+                    data-preloader=""
                     role="status"
                     aria-label="Loading Good'Ai"
                 >

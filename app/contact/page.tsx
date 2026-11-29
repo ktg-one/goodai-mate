@@ -2,10 +2,17 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, PhoneCall } from "lucide-react";
 import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/links";
 import { SussTheFussCard } from "@/components/studio/SussTheFussCard";
+import type { Metadata } from "next";
+import { ogDefaults, twitterDefaults } from "@/lib/seo";
 
-export const metadata = {
-  title: "Contact Good'Ai",
-  description: "Tell us what’s taking up your afternoons and where to send the fix.",
+const description = "Tell us what’s taking up your afternoons and where to send the fix.";
+
+export const metadata: Metadata = {
+  title: "Contact",
+  description,
+  alternates: { canonical: "/contact" },
+  openGraph: { ...ogDefaults, title: "Contact — Good'Ai", description, url: "/contact" },
+  twitter: { ...twitterDefaults, title: "Contact — Good'Ai", description },
 };
 
 export default function ContactPage() {

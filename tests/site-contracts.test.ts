@@ -85,3 +85,35 @@ test("Chatbot contract: /api/chat/session has >=20s wakeup timeout and zero-503 
   );
   assert.match(routeSource, /25_000/, "route.ts must allow a 25s timeout for NAS cold wakeups");
 });
+
+test("Preloader fails open: JS wait is capped and CSS hides the loader if JS never removes it", () => {
+  const preloader = readFileSync(new URL("../components/ui/Preloader.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(preloader, /Promise\.race/, "Preloader must race its wait against a hard cap");
+  assert.match(preloader, /data-preloader/, "Preloader overlay must carry the data-preloader attribute");
+  assert.match(css, /\[data-preloader\]\s*\{[^}]*animation:\s*preloader-failsafe/, "CSS must self-hide [data-preloader]");
+  assert.match(css, /@keyframes preloader-failsafe\s*\{[^}]*visibility:\s*hidden/, "failsafe keyframes must hide the overlay");
+});
+
+test("Internal links: SURVEY_URL (/contact) is a <Link>, never a full-reload <a>", () => {
+  const files = [
+    "../components/studio/Shell.tsx",
+    "../components/studio/MachineDemo.tsx",
+    "../app/blog/page.tsx",
+    "../app/blog/[slug]/page.tsx",
+  ];
+  for (const file of files) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /<a\s[^>]*href=\{SURVEY_URL\}/, `${file} links to SURVEY_URL with a plain <a>`);
+    assert.doesNotMatch(source, /href=\{SURVEY_URL\}\s+isAnchor/, `${file} forces the anchor branch for SURVEY_URL`);
+  }
+});
+
+test("Contact path: Resend calls and the form submit all have timeouts, route sets maxDuration", () => {
+  const route = readFileSync(new URL("../app/api/contact/route.ts", import.meta.url), "utf8");
+  const card = readFileSync(new URL("../components/studio/SussTheFussCard.tsx", import.meta.url), "utf8");
+  assert.match(route, /export const maxDuration\s*=\s*30/, "contact route must set maxDuration = 30");
+  const routeTimeouts = route.match(/AbortSignal\.timeout\(6000\)/g) ?? [];
+  assert.ok(routeTimeouts.length >= 2, "both Resend fetches need AbortSignal.timeout(6000)");
+  assert.match(card, /AbortSignal\.timeout\(35000\)/, "form submit must time out after 35s (longer than the 30s server cap)");
+});

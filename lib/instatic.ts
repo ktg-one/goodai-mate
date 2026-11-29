@@ -114,25 +114,38 @@ export function normalizePost(entry: InstaticEntry<InstaticPostCells>, baseUrl: 
   };
 }
 
-export async function getPublishedPosts(): Promise<BlogPost[]> {
+const FETCH_TIMEOUT_MS = 5000;
+
+/** Strict fetch: throws on timeout, network error, non-OK status or a bad body. */
+export async function fetchPublishedPosts(
+  fetchImpl: typeof fetch = fetch
+): Promise<BlogPost[]> {
   const baseUrl = getInstaticBaseUrl();
   const endpoint = `${baseUrl}/admin/api/cms/plugins/goodai.content-api/runtime/posts`;
+  const res = await fetchImpl(endpoint, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    next: { revalidate: 60, tags: ["instatic-posts"] },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`CMS HTTP ${res.status}`);
+  const data = (await res.json()) as {
+    entries?: Array<InstaticEntry<InstaticPostCells>>;
+  };
+  if (!Array.isArray(data.entries)) throw new Error("CMS response has no entries array");
+  return data.entries
+    .filter((entry) => Boolean(entry.slug || entry.cells?.slug))
+    .map((entry) => normalizePost(entry, baseUrl));
+}
+
+export async function getPublishedPosts(): Promise<BlogPost[]> {
   try {
-    const res = await fetch(endpoint, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      next: { revalidate: 60, tags: ["instatic-posts"] },
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as {
-      entries?: Array<InstaticEntry<InstaticPostCells>>;
-    };
-    if (!Array.isArray(data.entries)) return [];
-    return data.entries
-      .filter((entry) => Boolean(entry.slug || entry.cells?.slug))
-      .map((entry) => normalizePost(entry, baseUrl));
-  } catch {
-    return [];
+    return await fetchPublishedPosts();
+  } catch (error) {
+    // A down CMS must not fail `next build`. At runtime, rethrow so ISR keeps
+    // the last good page instead of caching an empty blog or a 404.
+    if (process.env.NEXT_PHASE === "phase-production-build") return [];
+    throw error;
   }
 }
 
