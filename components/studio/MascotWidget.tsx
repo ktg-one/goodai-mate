@@ -4,7 +4,9 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Mascot } from "page-mascot";
-import { Phone, MessageSquare, Mic, X } from "lucide-react";
+import { Phone, MessageSquare, Mic, Send, X } from "lucide-react";
+import { GoodieFace, LeafShadow } from "@/components/studio/goodie/GoodieArt";
+import "@/app/goodie-widget.css";
 import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/links";
 
 const ElevenLabsMascot = dynamic(
@@ -21,6 +23,7 @@ export function MascotWidget() {
   const [assistantMode, setAssistantMode] = useState<"voice" | "private">("voice");
   const panelRef = useRef<HTMLDivElement>(null);
   const mascotRef = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
 
   useEffect(() => {
     const handleOpenVoice = () => {
@@ -46,11 +49,19 @@ export function MascotWidget() {
   }, [open]);
 
   // page-mascot owns the button and takes no ARIA props, so set the disclosure state on it.
+  // Runs after every render: page-mascot can re-create its button and drop the attributes.
   useEffect(() => {
     const button = mascotRef.current?.querySelector("button");
     button?.setAttribute("aria-expanded", String(open));
     button?.setAttribute("aria-controls", "goodie-panel");
-  }, [open, voiceOpen]);
+  });
+
+  // When the chat/voice panel closes, the launcher mounts again: hand focus back to it.
+  useEffect(() => {
+    if (voiceOpen || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    mascotRef.current?.querySelector("button")?.focus();
+  }, [voiceOpen]);
 
   useEffect(() => {
     const button = mascotRef.current?.querySelector("button");
@@ -67,6 +78,7 @@ export function MascotWidget() {
         <ElevenLabsMascot
           initialMode={assistantMode}
           onClose={() => {
+            restoreFocus.current = true;
             setVoiceOpen(false);
             setAssistantMode("voice");
           }}
@@ -77,9 +89,13 @@ export function MascotWidget() {
       {!voiceOpen && (
         <aside
           aria-label="Good'Ai Companion"
-          className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2 select-none"
+          className="goodie-root fixed right-4 z-50 flex flex-col items-end gap-2 select-none sm:right-6"
+          style={{
+            bottom: "max(1.5rem, env(safe-area-inset-bottom))",
+            paddingRight: "env(safe-area-inset-right)",
+          }}
         >
-          {/* Speech bubble on toggle */}
+          {/* Quick actions card, opened from the mascot */}
           {open && (
             <div
               ref={panelRef}
@@ -87,29 +103,30 @@ export function MascotWidget() {
               tabIndex={-1}
               role="region"
               aria-label="Goodie quick actions"
-              className="p-4 rounded-2xl shadow-xl border max-w-72 text-xs font-sans flex flex-col gap-2.5 bg-brand-paper text-brand-ink border-brand-eucalyptus/40 backdrop-blur-sm"
+              className="gd-card"
             >
-              <div className="flex items-center justify-between font-bold text-sm">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-brand-eucalyptus motion-safe:animate-pulse" />
-                  Goodie
-                </span>
+              <LeafShadow className="absolute -right-10 -top-6 -z-10 w-56" opacity={0.1} />
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <GoodieFace className="size-12 shrink-0" />
+                  <div>
+                    <h2 className="gd-title">Goodie</h2>
+                    <p className="gd-status">G&apos;day! How can I help?</p>
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
                     setOpen(false);
                     mascotRef.current?.querySelector("button")?.focus();
                   }}
-                  className="p-1 -mr-1 rounded-sm hover:opacity-70 focus-visible:outline-2 focus-visible:outline-brand-coral focus-visible:outline-offset-1 transition cursor-pointer outline-none"
-                  aria-label="Close dialog"
+                  className="gd-round"
+                  aria-label="Close Goodie"
                 >
-                  <X size={14} />
+                  <X />
                 </button>
               </div>
-              <p className="leading-relaxed opacity-90">
-                G&apos;day! Need a hand with voice agents or automating your business?
-              </p>
-              <div className="flex flex-col gap-1.5 pt-1">
+              <div className="mt-4 flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -117,10 +134,13 @@ export function MascotWidget() {
                     setAssistantMode("voice");
                     setVoiceOpen(true);
                   }}
-                  className="flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-brand-ink text-brand-paper font-medium hover:bg-brand-coral hover:text-brand-ink transition text-xs cursor-pointer shadow-sm"
+                  className="gd-action"
                 >
-                  <Mic size={13} className="text-brand-coral" />
-                  <span>Talk with our AI voice agent</span>
+                  <span className="gd-action-ico" aria-hidden="true"><Mic /></span>
+                  <span>
+                    Talk to Goodie
+                    <small>Have a yarn out loud</small>
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -129,30 +149,32 @@ export function MascotWidget() {
                     setAssistantMode("private");
                     setVoiceOpen(true);
                   }}
-                  className="flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-brand-ink/25 bg-brand-paper text-brand-ink font-medium hover:border-brand-coral transition text-xs cursor-pointer"
+                  className="gd-action is-ink"
                 >
-                  <MessageSquare size={13} />
-                  <span>Chat with private AI</span>
+                  <span className="gd-action-ico" aria-hidden="true"><MessageSquare /></span>
+                  <span>
+                    Type to Goodie
+                    <small>Ask a question in writing</small>
+                  </span>
                 </button>
-                <p className="text-xs text-brand-ink/70 leading-tight">
-                  Notice: Voice streams processed ephemerally via ElevenLabs; not retained for biometric ID.
-                </p>
-                <a
-                  href={PHONE_HREF}
-                  className="flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-brand-coral text-brand-ink font-medium hover:opacity-90 transition text-xs"
-                >
-                  <Phone size={13} />
-                  <span>Call {PHONE_DISPLAY}</span>
-                </a >
-                <Link
-                  href="/contact"
-                  className="flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg border border-brand-ink/20 font-medium hover:opacity-80 transition text-xs text-brand-ink"
-                  onClick={() => setOpen(false)}
-                >
-                  <MessageSquare size={13} />
-                  <span>Yes, please</span>
+                <a href={PHONE_HREF} className="gd-action is-sage">
+                  <span className="gd-action-ico" aria-hidden="true"><Phone /></span>
+                  <span>
+                    Ring {PHONE_DISPLAY}
+                    <small>Talk to the team</small>
+                  </span>
+                </a>
+                <Link href="/contact" className="gd-action is-sage" onClick={() => setOpen(false)}>
+                  <span className="gd-action-ico" aria-hidden="true"><Send /></span>
+                  <span>
+                    Leave your details
+                    <small>We&apos;ll get back to you</small>
+                  </span>
                 </Link>
               </div>
+              <p className="gd-voice-note mt-3">
+                When you talk, your voice goes through ElevenLabs and isn&apos;t kept to identify you.
+              </p>
             </div>
           )}
 
