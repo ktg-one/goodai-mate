@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check } from "lucide-react";
 import { getServiceBySlug, services } from "@/lib/services";
 import { SURVEY_URL } from "@/lib/links";
-import { ogDefaults, twitterDefaults } from "@/lib/seo";
+import { ogDefaults, twitterDefaults, SITE_URL } from "@/lib/seo";
 
 export function generateStaticParams() {
   return services.map(({ slug }) => ({ slug }));
@@ -46,8 +46,36 @@ export default async function ServicePage({
   const service = getServiceBySlug(slug);
   if (!service) notFound();
 
+  const siteUrl = SITE_URL;
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+      { "@type": "ListItem", position: 2, name: "Services", item: `${siteUrl}/#services` },
+      { "@type": "ListItem", position: 3, name: service.name, item: `${siteUrl}/services/${service.slug}` },
+    ],
+  };
+
   return (
     <article className="detail-page shell">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }}
+      />
+      <nav aria-label="Breadcrumb" className="mb-4 text-sm">
+        <ol className="flex flex-wrap items-center gap-2">
+          <li>
+            <Link href="/">Home</Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <Link href="/#services">Services</Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">{service.name}</li>
+        </ol>
+      </nav>
       <Link href="/#services" className="back-link">
         <ArrowLeft size={17} />
         All services

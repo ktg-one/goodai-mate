@@ -383,10 +383,10 @@ export default async function BlogPostPage({ params }: Props) {
         <p>
           Whenever we find a simpler way to sort the boring stuff and knock off early, we write it up. Straight to your inbox, never any spam.
         </p>
-        <a className="button" href={SURVEY_URL}>
+        <Link className="button" href={SURVEY_URL}>
           Subscribe to newsletter
           <ArrowUpRight size={17} />
-        </a>
+        </Link>
       </aside>
     </article>
   );

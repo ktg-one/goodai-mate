@@ -46,6 +46,8 @@ export function SussTheFussCard() {
           contact,
           website: new FormData(e.currentTarget).get("website") ?? "",
         }),
+        // Longer than the route's 30s maxDuration so we never give up first and invite a duplicate lead.
+        signal: AbortSignal.timeout(35000),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -53,7 +55,9 @@ export function SussTheFussCard() {
       }
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "We couldn’t send that just now.");
+      // A timeout surfaces as a DOMException whose message is browser jargon; show the existing generic copy instead.
+      const timedOut = err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError");
+      setError(!timedOut && err instanceof Error ? err.message : "We couldn’t send that just now.");
     } finally {
       setSubmitting(false);
     }

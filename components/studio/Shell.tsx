@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowUpRight, ArrowRight, Menu, X } from "lucide-react";
 import { m, useReducedMotion } from "framer-motion";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   SURVEY_URL,
   PHONE_DISPLAY,
@@ -34,20 +35,9 @@ export function StudioHeader() {
       setShowNumber(true);
     }
   };
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        menu.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [open]);
-
   return (
     <header className="site-header">
+      <Sheet open={open} onOpenChange={setOpen}>
       <div className="shell header-inner">
         <Link className="brand-link" href="/" aria-label="Good'Ai home" onClick={() => setOpen(false)}>
           <Brand />
@@ -70,23 +60,20 @@ export function StudioHeader() {
             </span>
           </a>
         </nav>
-        <a href={SURVEY_URL} className="button button-small header-cta">
+        <Link href={SURVEY_URL} className="button button-small header-cta">
           Let’s talk <ArrowUpRight size={17} />
-        </a>
-        <button
-          ref={menu}
-          type="button"
-          className="menu-toggle"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <X /> : <Menu />}
-        </button>
+        </Link>
+        <SheetTrigger asChild>
+          <button ref={menu} type="button" className="menu-toggle" aria-label={open ? "Close menu" : "Open menu"}>
+            {open ? <X /> : <Menu />}
+          </button>
+        </SheetTrigger>
       </div>
-      {open && (
-        <nav id="mobile-nav" className="mobile-nav shell" aria-label="Mobile navigation">
+      {/* Handbook 04-micro-interactions/drawer-slide, on the shadcn Sheet (Radix dialog: focus trap, Escape, scroll lock) */}
+        <SheetContent side="right">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <SheetDescription className="sr-only">Site navigation</SheetDescription>
+        <nav id="mobile-nav" className="mobile-nav" aria-label="Mobile navigation">
           <Link href="/#services" onClick={() => setOpen(false)}>
             What we do <ArrowRight />
           </Link>
@@ -102,11 +89,12 @@ export function StudioHeader() {
           <a href={PHONE_HREF} onClick={() => setOpen(false)}>
             Call our AI agent <ArrowRight />
           </a>
-          <a href={SURVEY_URL}>
+          <Link href={SURVEY_URL} onClick={() => setOpen(false)}>
             Sign me up <ArrowUpRight />
-          </a>
+          </Link>
         </nav>
-      )}
+        </SheetContent>
+      </Sheet>
     </header>
   );
 }
@@ -129,7 +117,7 @@ function FooterAnimatedLink({
   };
 
   const transition = {
-    duration: 1.0,
+    duration: 0.35,
     ease: [0.16, 1, 0.3, 1] as const,
   };
 
@@ -195,7 +183,7 @@ export function StudioFooter() {
             <FooterAnimatedLink href="/#approach">Our approach</FooterAnimatedLink>
             <FooterAnimatedLink href="/admin-engine">Under the hood</FooterAnimatedLink>
             <FooterAnimatedLink href="/blog">Blog</FooterAnimatedLink>
-            <FooterAnimatedLink href={SURVEY_URL} isAnchor>
+            <FooterAnimatedLink href={SURVEY_URL}>
               Get in touch <ArrowUpRight size={14} />
             </FooterAnimatedLink>
           </nav>
@@ -215,21 +203,21 @@ export function StudioFooter() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs opacity-80">
             <span>
               Contact:{" "}
-              <a href={LEAD_EMAIL_HREF} className="underline hover:text-brand-coral">
+              <a href={LEAD_EMAIL_HREF} className="underline underline-offset-4 transition-colors duration-200 hover:text-brand-coral focus-visible:text-brand-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-coral">
                 {LEAD_EMAIL}
               </a>
             </span>
             <span>•</span>
             <span>
               Legal &amp; Policy:{" "}
-              <a href={POLICY_EMAIL_HREF} className="underline hover:text-brand-coral">
+              <a href={POLICY_EMAIL_HREF} className="underline underline-offset-4 transition-colors duration-200 hover:text-brand-coral focus-visible:text-brand-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-coral">
                 {POLICY_EMAIL}
               </a>
             </span>
             <span>•</span>
             <span>
               Data &amp; Privacy:{" "}
-              <a href={PRIVACY_EMAIL_HREF} className="underline hover:text-brand-coral">
+              <a href={PRIVACY_EMAIL_HREF} className="underline underline-offset-4 transition-colors duration-200 hover:text-brand-coral focus-visible:text-brand-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-coral">
                 {PRIVACY_EMAIL}
               </a>
             </span>

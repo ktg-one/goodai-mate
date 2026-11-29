@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { limitRequest } from "@/lib/rate-limit";
 import {
-  EMAIL_RE,
+  buildLeadWebhookPayload,
   FROM,
   FROM_FALLBACK,
   LEAD_SUBJECT,
@@ -12,6 +12,8 @@ import {
 import { sendLeadWebhook } from "@/lib/lead-webhook";
 
 export const dynamic = "force-dynamic";
+// Client timeout (35s) > maxDuration > sum of server steps: Resend 6s x2, SMTP 8s, webhook 3s.
+export const maxDuration = 30;
 
 const DEFAULT_LEAD_WEBHOOK_URL = "https://ktg-nas.blowfish-snares.ts.net/webhook/goodai-lead";
 
@@ -69,6 +71,7 @@ export async function POST(request: Request) {
         subject: LEAD_SUBJECT,
         html,
       }),
+      signal: AbortSignal.timeout(6000),
     }).catch(() => null);
 
     // If custom domain is unverified (403), fallback to Resend's default onboarding domain
@@ -84,6 +87,7 @@ export async function POST(request: Request) {
           subject: `${LEAD_SUBJECT} (Fallback)`,
           html,
         }),
+        signal: AbortSignal.timeout(6000),
       }).catch(() => null);
     }
 
@@ -122,14 +126,7 @@ export async function POST(request: Request) {
   }
 
   await sendLeadWebhook(
-    {
-      name: "",
-      email: EMAIL_RE.test(contact) ? contact : "",
-      phone: EMAIL_RE.test(contact) ? "" : contact,
-      message: [headaches.length ? `Headaches: ${headaches.join(", ")}` : "", note].filter(Boolean).join("\n"),
-      source: "contact",
-      submittedAt: new Date().toISOString(),
-    },
+    buildLeadWebhookPayload({ contact, note, headaches }, new Date().toISOString()),
     { url: process.env.LEAD_WEBHOOK_URL?.trim() || DEFAULT_LEAD_WEBHOOK_URL },
   );
 

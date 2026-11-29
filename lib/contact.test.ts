@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   formatLeadPayload,
+  buildLeadWebhookPayload,
   escapeHtml,
   EMAIL_RE,
   LEAD_SUBJECT,
@@ -101,14 +102,74 @@ test("sendViaGmailSmtp rejects invalid credentials before opening a socket", asy
   assert.equal(res.ok, false);
 });
 
-test("formatLeadPayload sanitizes spreadsheet formula triggers in contact, note, and headaches", () => {
+test("formatLeadPayload keeps contact, note and headaches unmodified for email and webhook (C1)", () => {
   const result = formatLeadPayload({
-    contact: "=1+1@example.com",
+    contact: "+61412345678",
     headaches: ["+CMD|' /C calc'!A1", "@SUM(1,2)"],
     note: "-1+1\n\tTAB_FORMULA",
   });
 
-  assert.equal(result.contact, "'=1+1@example.com");
-  assert.deepEqual(result.headaches, ["'+CMD|' /C calc'!A1", "'@SUM(1,2)"]);
-  assert.equal(result.note, "'-1+1\n'\tTAB_FORMULA");
+  assert.equal(result.contact, "+61412345678");
+  assert.deepEqual(result.headaches, ["+CMD|' /C calc'!A1", "@SUM(1,2)"]);
+  assert.equal(result.note, "-1+1\n\tTAB_FORMULA");
+  assert.ok(result.text.startsWith("Contact: +61412345678"));
+  assert.ok(result.html.includes("<strong>Contact:</strong> +61412345678"));
+});
+
+test("buildLeadWebhookPayload escapes formulas in free text (C1)", () => {
+  const lead = formatLeadPayload({
+    contact: "a@b.co",
+    headaches: ["+CMD|' /C calc'!A1", "@SUM(1,2)"],
+    note: '=HYPERLINK("http://x","y")',
+  });
+  const payload = buildLeadWebhookPayload(lead, "2026-01-01T00:00:00.000Z");
+  assert.equal(payload.message, `Headaches: '+CMD|' /C calc'!A1, '@SUM(1,2)\n'=HYPERLINK("http://x","y")`);
+  assert.equal(payload.email, "a@b.co");
+  assert.equal(payload.phone, "");
+  assert.equal(payload.source, "contact");
+  assert.equal(payload.submittedAt, "2026-01-01T00:00:00.000Z");
+});
+
+test("formula escaping ignores leading whitespace and invisible characters (C1)", () => {
+  const cases = [" =1+1", "  \t=1", "\u00a0=1", "\u200b=1", "\u200c=1", "\u200d=1", "\ufeff=1", " \u200b +1"];
+  for (const v of cases) {
+    const p = buildLeadWebhookPayload({ contact: "a@b.co", note: v, headaches: [] }, "t");
+    assert.equal(p.message, "'" + v, JSON.stringify(v));
+    const h = buildLeadWebhookPayload({ contact: "a@b.co", note: "", headaches: [v] }, "t");
+    assert.equal(h.message, "Headaches: '" + v, JSON.stringify(v));
+  }
+  const multi = buildLeadWebhookPayload({ contact: "a@b.co", note: "ok\n\n  =2", headaches: [] }, "t");
+  assert.equal(multi.message, "ok\n\n'  =2");
+});
+
+test("ordinary text is not changed by formula escaping (C1)", () => {
+  for (const v of [" hello", "3 - 2", "a = b", "hello\n world"]) {
+    const p = buildLeadWebhookPayload({ contact: "a@b.co", note: v, headaches: [] }, "t");
+    assert.equal(p.message, v);
+  }
+});
+
+test("a plain phone number is raw in the webhook and the email (C1)", () => {
+  const lead = formatLeadPayload({ contact: "+61400000000" });
+  const payload = buildLeadWebhookPayload(lead, "t");
+  assert.equal(payload.phone, "+61400000000");
+  assert.equal(payload.email, "");
+  assert.ok(lead.text.startsWith("Contact: +61400000000"));
+  assert.equal(buildLeadWebhookPayload(formatLeadPayload({ contact: "(08) 9000-1234" }), "t").phone, "(08) 9000-1234");
+});
+
+test("contact values that are not a plain email or phone are escaped in the webhook (C1)", () => {
+  for (const [contact, field] of [["=1+1", "phone"], ["+1+1", "phone"], ["-123456", "phone"], ["=1+1@example.com", "email"], ["+12345\n-9999", "phone"]] as const) {
+    const payload = buildLeadWebhookPayload(formatLeadPayload({ contact }), "t");
+    assert.ok(payload[field].startsWith("'") || payload[field].includes("\n'"), `${contact} -> ${payload[field]}`);
+  }
+});
+
+test("formatLeadPayload html is a branded layout that keeps escaping and labels", () => {
+  const result = formatLeadPayload({ contact: "a@b.co", headaches: ["Missed Calls"], note: "<b>hi</b>" });
+  assert.ok(result.html.includes("#a44328"));
+  assert.ok(result.html.includes("<strong>Contact:</strong> a@b.co"));
+  assert.ok(result.html.includes("&lt;b&gt;hi&lt;/b&gt;"));
+  assert.ok(!result.html.includes("<b>hi</b>"));
+  assert.ok(result.text.startsWith("Contact: a@b.co"));
 });

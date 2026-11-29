@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Heart, Maximize2 } from "lucide-react";
 import { SOCIAL_LINKS, SURVEY_URL } from "@/lib/links";
@@ -62,7 +63,7 @@ export function MachineDemo() {
   };
 
   return (
-    <div>
+    <div className="rounded-2xl border border-brand-ink/10 bg-brand-paper/60 p-3 sm:p-5">
       <div className="machine-frame">
         {/* oxlint-disable-next-line react-doctor/iframe-missing-sandbox -- same-origin /machine/goodai-machine.html requires unsandboxed origin for fonts and postMessage */}
         <iframe
@@ -73,7 +74,7 @@ export function MachineDemo() {
           sandbox="allow-scripts allow-same-origin allow-popups"
         />
       </div>
-      <div className="machine-bar">
+      <div className="machine-bar px-1">
         <p>
           Drag to spin · hover any part or pin to inspect.
         </p>
@@ -97,9 +98,9 @@ export function MachineDemo() {
           ) : (
             <>
               <span>Thanks for the like.</span>
-              <a href={SURVEY_URL}>
+              <Link href={SURVEY_URL}>
                 Get in touch <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
+              </Link>
             </>
           )}
         </div>
