@@ -70,6 +70,16 @@ export function useGoodieChat() {
   const { status: link } = useConversationStatus();
   const pending = useRef<string | null>(null);
   const [stopped, setStopped] = useState(false);
+  const [dropped, setDropped] = useState(false);
+  const [prevLink, setPrevLink] = useState(link);
+  const waiting = lines.at(-1)?.role === "user" && !stopped;
+
+  // The link fell over while a reply was awaited: show the retry state instead of waiting forever.
+  // Idle hang-ups (nothing awaited) and our own stop are not failures. Adjusted while rendering, as GoodieVoice does.
+  if (prevLink !== link) {
+    setPrevLink(link);
+    if (link === "disconnected" && (prevLink === "connected" || prevLink === "connecting") && waiting) setDropped(true);
+  }
 
   // Send a message typed before the session finished connecting.
   useEffect(() => {
@@ -92,6 +102,7 @@ export function useGoodieChat() {
       if (!clean) return;
       setFailed(false);
       setStopped(false);
+      setDropped(false);
       addUserLine(clean);
       if (link === "connected") {
         sendUserMessage(clean);
@@ -99,6 +110,8 @@ export function useGoodieChat() {
       }
       pending.current = clean;
       if (link === "connecting") return;
+      // Retry after an errored session: end it first, or startSession is ignored while the old one is still held.
+      if (link === "error") endSession();
       try {
         startSession({ agentId: ELEVENLABS_AGENT_ID, connectionType: "websocket", textOnly: true });
       } catch {
@@ -106,7 +119,7 @@ export function useGoodieChat() {
         setFailed(true);
       }
     },
-    [addUserLine, link, sendUserMessage, setFailed, startSession],
+    [addUserLine, endSession, link, sendUserMessage, setFailed, startSession],
   );
 
   const stop = useCallback(() => {
@@ -114,8 +127,8 @@ export function useGoodieChat() {
     setStopped(true);
   }, []);
 
-  const waiting = lines.at(-1)?.role === "user" && !stopped;
-  const status = (failed ? "error" : waiting ? "submitted" : "ready") as GoodieChatStatus;
+  const errored = failed || dropped;
+  const status = (errored ? "error" : waiting ? "submitted" : "ready") as GoodieChatStatus;
 
-  return { lines, send, stop, status, failed };
+  return { lines, send, stop, status, failed: errored };
 }
