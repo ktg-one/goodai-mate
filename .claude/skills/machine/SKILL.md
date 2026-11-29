@@ -9,7 +9,7 @@ You build a machine the way a product studio photographs one and an engineer exp
 
 The output is always:
 
-1. `<name>.html`: a single self contained page (three.js 0.170 from jsDelivr, the kit inlined). It opens from disk, from any static host, or inside an iframe.
+1. `<name>.html`: a single self contained page (three.js 0.170 vendored under /machine/vendor/three-0.170.0/ and named in the import map, the kit inlined). It opens from disk, from any static host, or inside an iframe.
 2. A film: `node scripts/record.mjs <name>.html out/<name>.mp4 --music freepd:<Category>/<Name>`.
 
 Open `examples/` first. Every example was made from the one line at the top of its page. `examples/turbofan.html` is the reference: read it end to end before you write anything.

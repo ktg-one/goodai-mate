@@ -128,6 +128,8 @@ const eslintConfig = defineConfig([
     ".kilo/**",
     // Agent office runtime (hive harness scripts), not site code.
     "hive/**",
+    // Vendored third-party files served as-is (three.js for the machine page); not our code.
+    "public/machine/vendor/**",
     // Agent skills (templates, render scripts), not site code.
     ".claude/**",
     ".agents/**",

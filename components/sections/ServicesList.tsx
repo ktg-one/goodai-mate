@@ -15,6 +15,11 @@ import { services } from "@/lib/services";
 
 const serviceIcons = [Headphones, Workflow, MessagesSquare, Network, ScanSearch];
 
+// B4: animating a wrapper div put an unnamed div[tabindex=0] tab stop in front
+// of every service row. The motion props live on the link itself, so each row
+// is one tab stop.
+const MotionLink = m.create(Link);
+
 export function ServicesList() {
   const shouldReduceMotion = useReducedMotion();
 
@@ -43,8 +48,10 @@ export function ServicesList() {
         {services.map((service, index) => {
           const Icon = serviceIcons[index];
           return (
-            <m.div
+            <MotionLink
               key={service.slug}
+              href={`/services/${service.slug}`}
+              className="service-row"
               initial={
                 shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }
               }
@@ -73,22 +80,20 @@ export function ServicesList() {
                     }
               }
             >
-              <Link href={`/services/${service.slug}`} className="service-row">
-                <div className="service-symbol" aria-hidden="true">
-                  <Icon strokeWidth={1.25} />
-                </div>
-                <div className="service-name">
-                  <h3>{service.name}</h3>
-                  <p>{service.line}</p>
-                </div>
-                <div className="service-price">
-                  <strong>Talk to us</strong>
-                </div>
-                <span className="service-arrow">
-                  <ArrowUpRight size={25} />
-                </span>
-              </Link>
-            </m.div>
+              <div className="service-symbol" aria-hidden="true">
+                <Icon strokeWidth={1.25} />
+              </div>
+              <div className="service-name">
+                <h3>{service.name}</h3>
+                <p>{service.line}</p>
+              </div>
+              <div className="service-price">
+                <strong>Talk to us</strong>
+              </div>
+              <span className="service-arrow">
+                <ArrowUpRight size={25} />
+              </span>
+            </MotionLink>
           );
         })}
       </div>
