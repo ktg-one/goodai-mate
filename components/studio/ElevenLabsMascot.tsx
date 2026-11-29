@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import type { UIMessage } from "ai";
 import { m, useReducedMotion } from "framer-motion";
 import { MessageCircle, Mic, MicOff, Square, Volume2, VolumeX, X, ArrowUp } from "lucide-react";
 import {
@@ -18,7 +20,6 @@ import {
 import { Suggestion } from "@/components/ai-elements/suggestion";
 import { GoodieFace, LeafShadow } from "@/components/studio/goodie/GoodieArt";
 import { GoodieVoice } from "@/components/studio/goodie/GoodieVoice";
-import { GoodieChatProvider, useGoodieChat } from "@/components/studio/goodie/useGoodieChat";
 import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/links";
 import "@/app/goodie-widget.css";
 
@@ -86,6 +87,10 @@ function createSpeechRecognizer(
   }
 }
 
+/** The visible words of a message: its text parts joined. Tool and step parts carry no words. */
+const messageText = (msg: UIMessage) =>
+  msg.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+
 function Who({ goodie }: { goodie: boolean }) {
   return goodie ? (
     <p className="gd-who">
@@ -99,29 +104,44 @@ function Who({ goodie }: { goodie: boolean }) {
 
 function PrivateAiChatSection({ voiceReplyOn }: { voiceReplyOn: boolean }) {
   const reduce = useReducedMotion();
-  // Text chat runs on the same ElevenLabs Goodie agent as the Talk tab, in text-only mode.
-  const { lines: messages, send: sendToGoodie, status, failed: error, stop } = useGoodieChat();
+  // Text chat is a standard AI SDK chat: useChat posts to /api/chat (the default transport) and streams the reply.
+  const { messages, sendMessage, status, stop } = useChat();
+  const error = status === "error";
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const prevStatus = useRef(status);
+  const stopped = useRef(false);
   const busy = status === "submitted" || status === "streaming";
 
   useEffect(() => {
     const wasBusy = prevStatus.current === "submitted" || prevStatus.current === "streaming";
     prevStatus.current = status;
-    if (wasBusy && status === "ready") {
-      // Only a reply that just arrived: a stop that leaves the visitor's line last must not replay the previous answer.
+    if (wasBusy && status === "ready" && !stopped.current) {
+      // Only a reply that finished on its own: a Stop must not read out the half reply.
       const last = messages.at(-1);
-      if (last?.role === "assistant") speakAussieReply(last.text, voiceReplyOn);
+      if (last?.role === "assistant") speakAussieReply(messageText(last), voiceReplyOn);
     }
   }, [status, messages, voiceReplyOn]);
+
+  // Closing the chat tab ends any reply still streaming.
+  const stopRef = useRef(stop);
+  useEffect(() => {
+    stopRef.current = stop;
+  }, [stop]);
+  useEffect(() => () => void stopRef.current(), []);
 
   const send = (text: string) => {
     const clean = text.trim();
     if (!clean || busy) return;
     setVoiceError(null);
-    sendToGoodie(clean);
+    stopped.current = false;
+    void sendMessage({ text: clean });
+  };
+
+  const stopReply = () => {
+    stopped.current = true;
+    void stop();
   };
 
   const toggleListening = () => {
@@ -139,8 +159,10 @@ function PrivateAiChatSection({ voiceReplyOn }: { voiceReplyOn: boolean }) {
     setListening(true);
   };
 
+  // No words on screen yet: waiting for the model, or it is calling the lead tool before it speaks.
+  const last = messages.at(-1);
   const awaitingFirstToken =
-    status === "submitted" || (status === "streaming" && messages.at(-1)?.role === "user");
+    status === "submitted" || (status === "streaming" && (last?.role === "user" || (last ? !messageText(last) : false)));
 
   // The welcome sits outside the stick-to-bottom log, so an empty chat opens at the top.
   const empty = messages.length === 0 && !awaitingFirstToken && !error && !voiceError;
@@ -176,17 +198,17 @@ function PrivateAiChatSection({ voiceReplyOn }: { voiceReplyOn: boolean }) {
         <ConversationContent className="gd-convo-inner">
           {messages.map((msg) => {
             const goodie = msg.role !== "user";
+            const text = messageText(msg);
+            if (!text) return null;
             return (
               <m.div key={msg.id} {...enter}>
                 <Message from={msg.role} className={`gd-msg ${goodie ? "" : "is-user"}`}>
                   <Who goodie={goodie} />
                   <MessageContent className={`gd-bubble ${goodie ? "is-goodie" : "is-user"}`}>
                     {goodie ? (
-                      <MessageResponse isAnimating={busy && msg.id === messages.at(-1)?.id}>
-                        {msg.text}
-                      </MessageResponse>
+                      <MessageResponse isAnimating={busy && msg.id === last?.id}>{text}</MessageResponse>
                     ) : (
-                      msg.text
+                      text
                     )}
                   </MessageContent>
                 </Message>
@@ -253,7 +275,7 @@ function PrivateAiChatSection({ voiceReplyOn }: { voiceReplyOn: boolean }) {
           />
           <PromptInputSubmit
             status={status}
-            onStop={stop}
+            onStop={stopReply}
             variant="ghost"
             size="icon-sm"
             aria-label={busy ? "Stop the reply" : "Send message"}
@@ -262,7 +284,7 @@ function PrivateAiChatSection({ voiceReplyOn }: { voiceReplyOn: boolean }) {
             {busy ? <Square fill="currentColor" /> : <ArrowUp />}
           </PromptInputSubmit>
         </PromptInput>
-        <p className="gd-fineprint">Chats go through our voice partner, ElevenLabs. Keep passwords and card numbers out of it.</p>
+        <p className="gd-fineprint">Keep passwords and card numbers out of it.</p>
       </div>
     </section>
   );
@@ -419,9 +441,7 @@ export function ElevenLabsMascot({ onClose, initialMode = "voice" }: ElevenLabsM
           {mode === "voice" ? (
             <GoodieVoice onSwitchToChat={switchToPrivate} />
           ) : (
-            <GoodieChatProvider>
-              <PrivateAiChatSection voiceReplyOn={voiceReplyOn} />
-            </GoodieChatProvider>
+            <PrivateAiChatSection voiceReplyOn={voiceReplyOn} />
           )}
         </div>
       </m.div>
