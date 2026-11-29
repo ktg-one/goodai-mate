@@ -7,9 +7,12 @@ export const MAX_CHAT_MESSAGE_JSON_CHARS = 8000;
 /** Whole request body, in bytes, checked before any JSON parsing. */
 export const MAX_BODY_BYTES = 64 * 1024;
 const ALLOWED_ROLES = ["user", "assistant"];
-/** Exact-match allowlists (no trimming, no case folding). Anything else, including `file` and `tool-*`, is rejected. */
+/** Exact-match allowlists (no trimming, no case folding). Anything else, including `file` and other `tool-*`, is rejected. */
 export const USER_PART_TYPES: readonly string[] = ["text"];
 export const ASSISTANT_PART_TYPES: readonly string[] = ["text", "reasoning", "step-start"];
+/** The only tool the chat has. useChat sends its finished call back as a `tool-captureLead` part on an assistant message. */
+export const CAPTURE_LEAD_PART_TYPE = "tool-captureLead";
+const FINISHED_TOOL_STATES: readonly string[] = ["output-available", "output-error"];
 
 export type BoundedBody = { ok: true; text: string } | { ok: false; tooLarge: true };
 
@@ -55,11 +58,23 @@ export type ChatParse =
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** A completed tool call only: the model never sees a half-finished call, and the server never re-runs one. */
+const isFinishedCaptureLeadPart = (p: Record<string, unknown>): boolean =>
+  typeof p.toolCallId === "string" &&
+  typeof p.state === "string" &&
+  FINISHED_TOOL_STATES.includes(p.state) &&
+  isObject(p.input) &&
+  (p.state === "output-available" ? isObject(p.output) : typeof p.errorText === "string");
+
 const isWellFormedMessage = (m: unknown): boolean => {
   if (!isObject(m) || typeof m.role !== "string" || !ALLOWED_ROLES.includes(m.role)) return false;
   if (!Array.isArray(m.parts) || m.parts.length === 0) return false;
   const allowed = m.role === "user" ? USER_PART_TYPES : ASSISTANT_PART_TYPES;
-  return m.parts.every((p) => isObject(p) && typeof p.type === "string" && allowed.includes(p.type) && (p.type === "step-start" || typeof p.text === "string"));
+  return m.parts.every((p) => {
+    if (!isObject(p) || typeof p.type !== "string") return false;
+    if (m.role === "assistant" && p.type === CAPTURE_LEAD_PART_TYPE) return isFinishedCaptureLeadPart(p);
+    return allowed.includes(p.type) && (p.type === "step-start" || typeof p.text === "string");
+  });
 };
 
 /** Validates the client-sent chat body before it reaches the model. */
