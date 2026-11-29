@@ -69,6 +69,15 @@ export function PromiseStrip() {
    forceMount: every answer stays in the server HTML for SEO, and CSS keeps it collapsed (see .faq in globals.css). */
 export function FaqList({ items }: { items: { q: string; a: string }[] }) {
   const ref = useReveal<HTMLDivElement>(0.1);
+  // Closed answers are collapsed by CSS only once this is set, so with no JS (or a failed hydration) every answer stays readable.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.dataset.faq = "armed";
+    return () => {
+      delete el.dataset.faq;
+    };
+  }, [ref]);
   return (
     <div ref={ref} className="faq-list">
       <Accordion type="single" collapsible>
