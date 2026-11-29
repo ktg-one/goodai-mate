@@ -191,7 +191,7 @@ export function StudioFooter() {
         <Link href="/" className="footer-wordmark" aria-label="Good'Ai home">
           <Brand large />
         </Link>
-        <div className="footer-bottom flex flex-col gap-2 pt-4 text-xs opacity-90 border-t border-brand-paper/20">
+        <div className="footer-bottom flex flex-col gap-2 pt-4 text-xs text-muted-foreground border-t border-brand-paper/20">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <span>© 2026 Good AI. Perth, Western Australia.</span>
             <div className="flex items-center gap-3">
@@ -200,7 +200,7 @@ export function StudioFooter() {
               <FooterAnimatedLink href="/privacy">Privacy Policy</FooterAnimatedLink>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs opacity-80">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
             <span>
               Contact:{" "}
               <a href={LEAD_EMAIL_HREF} className="underline underline-offset-4 transition-colors duration-200 hover:text-brand-coral focus-visible:text-brand-coral focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-coral">
