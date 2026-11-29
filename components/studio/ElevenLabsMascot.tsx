@@ -111,8 +111,9 @@ function PrivateAiChatSection({ voiceReplyOn }: { voiceReplyOn: boolean }) {
     const wasBusy = prevStatus.current === "submitted" || prevStatus.current === "streaming";
     prevStatus.current = status;
     if (wasBusy && status === "ready") {
-      const last = [...messages].reverse().find((msg) => msg.role === "assistant");
-      if (last) speakAussieReply(last.text, voiceReplyOn);
+      // Only a reply that just arrived: a stop that leaves the visitor's line last must not replay the previous answer.
+      const last = messages.at(-1);
+      if (last?.role === "assistant") speakAussieReply(last.text, voiceReplyOn);
     }
   }, [status, messages, voiceReplyOn]);
 
