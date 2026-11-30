@@ -342,6 +342,8 @@ export function ElevenLabsMascot({ onClose, initialMode = "voice" }: ElevenLabsM
         ref={panelRef}
         tabIndex={-1}
         className="gd-panel"
+        // Lenis (SmoothScroll) takes the page's wheel events; this hands them back so the chat and voice panes scroll
+        data-lenis-prevent
         role={sheet ? "dialog" : undefined}
         aria-modal={sheet ? true : undefined}
         aria-label={sheet ? "Goodie" : undefined}
