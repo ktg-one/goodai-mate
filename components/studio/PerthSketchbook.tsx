@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Sketchbook, type SketchbookHandle, type SketchbookPage } from "@/src/shaders/sketchbook/Sketchbook";
+import { SkipChromeButton } from "@/src/shaders/get-started-button/SkipChromeButton";
 
 // ThreeUI sketchbook pointing at public/images/book/ (1-sketch through 14-sketch).
 const pages: SketchbookPage[] = [
@@ -65,7 +66,8 @@ export function PerthSketchbook() {
       // B1: the book frame must not take the first Tab. The Skip button is the
       // first stop: Enter skips, and the dialog's own key handler still turns
       // pages with arrows/space while it holds focus.
-      dialog.current?.querySelector<HTMLButtonElement>(".perth-sketchbook-skip")?.focus();
+      // focusVisible: false: mouse visitors see no focus ring on open; Tab still shows it
+      dialog.current?.querySelector<HTMLButtonElement>(".perth-sketchbook-skip-btn")?.focus({ focusVisible: false } as FocusOptions);
     }
   }, [show]);
 
@@ -150,9 +152,7 @@ export function PerthSketchbook() {
       aria-label="Perth sketchbook"
       onCancel={(e) => { e.preventDefault(); close(); }}
     >
-      <button type="button" className="perth-sketchbook-skip" onClick={close}>
-        {finished ? "Into the site" : "Skip to the site"}
-      </button>
+      <SkipChromeButton label={finished ? "ENTER" : "SKIP"} ariaLabel={finished ? "Into the site" : "Skip to the site"} onClick={close} />
       <span className="perth-sketchbook-count" aria-hidden="true">{page.i + 1} / {page.n}</span>
       <Sketchbook assetBaseUrl="/images/book/" pages={pages} land={0} title="Perth sketchbook" ref={book} gate onPage={onPage} onWheel={onWheel} onReady={() => setBookReady(true)} />
       <div className="perth-sketchbook-progress" aria-hidden="true"><span style={{ "--p": (page.i + 1) / page.n } as CSSProperties} /></div>
