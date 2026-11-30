@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FloatingShapes } from "@/components/studio/FloatingShapes";
 import dynamic from "next/dynamic";
 
 import "./globals.css";
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
         <LazyMotionProvider>
           <Preloader />
+          <FloatingShapes />
           <a className="skip-link" href="#main">
             Skip to content
           </a>

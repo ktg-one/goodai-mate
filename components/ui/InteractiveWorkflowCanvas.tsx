@@ -619,14 +619,15 @@ export function InteractiveWorkflowCanvas({
         onRun={runSimulation}
       />
 
-      <div className="relative z-10 flex flex-wrap gap-2 mb-8">
+      <div className="relative z-10 flex flex-wrap gap-2 mb-8" role="group" aria-label="Choose an automation scenario">
         {SCENARIOS.map((s) => (
           <button
             key={s.id}
             type="button"
             onClick={() => handleSelectScenario(s.id)}
+            aria-pressed={activeScenarioId === s.id}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-mono transition-[background-color,color,box-shadow,border-color]",
+              "rounded-lg px-3 py-1.5 text-xs font-mono transition-[background-color,color,box-shadow,border-color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-coral",
               activeScenarioId === s.id
                 ? "bg-brand-paper text-brand-navy font-bold shadow-md"
                 : "bg-brand-paper/5 text-brand-paper/70 hover:bg-brand-paper/15 border border-brand-paper/10"

@@ -5,8 +5,8 @@ import { createSketchbookDocument } from "./sketchbookDocument.js";
 
 export type SketchbookPage = { file: string; title: string; place: string };
 
-/** Turns the page from the host (gate mode). */
-export type SketchbookHandle = { turn: (dir: "next" | "prev") => void };
+/** Gate mode: the host turns the pages, and starts the intro riffle once the book is on screen. */
+export type SketchbookHandle = { turn: (dir: "next" | "prev") => void; intro: () => void };
 
 export type SketchbookProps = {
   assetBaseUrl?: string;
@@ -20,6 +20,8 @@ export type SketchbookProps = {
   gate?: boolean;
   onPage?: (index: number, count: number) => void;
   onWheel?: (deltaY: number) => void;
+  /** Every page image is decoded and the fonts are loaded: safe to show and turn. */
+  onReady?: () => void;
   ref?: Ref<SketchbookHandle>;
 };
 
@@ -32,6 +34,7 @@ export function Sketchbook({
   gate = false,
   onPage,
   onWheel,
+  onReady,
   ref,
 }: SketchbookProps) {
   const [ready, setReady] = useState(false);
@@ -40,21 +43,24 @@ export function Sketchbook({
     [assetBaseUrl, pages, land, gate],
   );
 
-  // A srcdoc iframe can finish loading before hydration attaches onLoad,
-  // which would leave it stuck at opacity 0 — so ready also fires on a
-  // short fallback timer.
+  const frame = useRef<HTMLIFrameElement>(null);
+  // Ready = the frame says every page image is decoded (sketchbook:ready), not just that its HTML loaded:
+  // showing it earlier flipped onto blank pages. The frame can finish before hydration, so we ping it on
+  // mount; a long fallback shows it anyway if the frame never answers.
   useEffect(() => {
-    const timer = setTimeout(() => setReady(true), 1500);
+    frame.current?.contentWindow?.postMessage({ type: "sketchbook:ping" }, "*");
+    const timer = setTimeout(() => setReady(true), 20000);
     return () => clearTimeout(timer);
   }, []);
 
   // Wheel input forwarded from the frame: replay it on the host so Lenis (or
   // native scrolling when Lenis is off) handles it like any other wheel.
   // In gate mode it goes to the gate instead, along with each settled page.
-  const frame = useRef<HTMLIFrameElement>(null);
   useImperativeHandle(ref, () => ({
     turn: (dir) => frame.current?.contentWindow?.postMessage({ type: "sketchbook:step", dir }, "*"),
+    intro: () => frame.current?.contentWindow?.postMessage({ type: "sketchbook:intro" }, "*"),
   }), []);
+  const emitReady = useEffectEvent(() => onReady?.());
   const emitPage = useEffectEvent((i: number, n: number) => onPage?.(i, n));
   const forwardWheel = useEffectEvent((deltaY: number) => {
     if (!onWheel) return false;
@@ -64,6 +70,11 @@ export function Sketchbook({
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
+      if (e.data?.type === "sketchbook:ready") {
+        setReady(true);
+        emitReady();
+        return;
+      }
       if (e.data?.type === "sketchbook:page") {
         emitPage(e.data.i as number, e.data.n as number);
         return;
@@ -91,7 +102,7 @@ export function Sketchbook({
         srcDoc={documentSource}
         sandbox="allow-scripts"
         loading="eager"
-        onLoad={() => setReady(true)}
+        onLoad={() => frame.current?.contentWindow?.postMessage({ type: "sketchbook:ping" }, "*")}
       />
     </div>
   );

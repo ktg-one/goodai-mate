@@ -7,12 +7,13 @@ surface: goodai-studio
 
 ## Now
 
-Production `main` contains PRs #338–#341. Its Goodie text endpoint returns a fallback because Vercel AI Gateway rejected the configured Anthropic route. ElevenLabs handles the website voice demo.
+`origin/main` contains PR #342, which uses the existing ElevenLabs agent for Goodie text and voice. Written enquiries use the existing `/contact` intake form.
 
-## Enquiries follow-up
+## UX review
 
-Local branch `fix/goodie-review` removes the Gateway route, pricing prompt, and separate chat lead tool. Goodie uses the existing ElevenLabs agent for browser text and voice. Written enquiries use the existing `/contact` form and its email and webhook pipeline. The Goodie launcher and ElevenLabs voice fallback point to the intake form. The webhook docs include the historical chat source.
+The workflow demo scenario buttons now expose their selected state to screen readers and show an explicit keyboard focus outline. This remains a small, reviewable change on `palette/scenario-choice-accessibility`.
 
+Verification: 140 tests pass, lint has 0 errors and 53 existing warnings, and the production build passes. Live voice and enquiry delivery were not exercised.
 The follow-up passes 140 tests and the production build. It is pending merge and deployment. Live voice and enquiry delivery were not exercised.
 
 ## Five-question contact form
