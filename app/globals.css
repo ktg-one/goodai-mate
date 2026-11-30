@@ -1290,8 +1290,8 @@ html[data-shapes="ready"] .hero-study {
   margin-top: 25px;
 }
 .detail-inclusions li {
+  position: relative;
   padding: 17px 0;
-  border-bottom: 1px solid var(--line);
   display: flex;
   gap: 14px;
   font-size: 15px;
@@ -1300,7 +1300,7 @@ html[data-shapes="ready"] .hero-study {
   color: var(--rust);
 }
 .price-detail {
-  border-top: 1px solid var(--line);
+  position: relative;
   margin-top: 60px;
   padding-top: 30px;
   max-width: 800px;
@@ -3482,6 +3482,146 @@ a.stack-card:focus-visible {
 }
 [data-reveal="in"] .branch-draw {
   transition: stroke-dashoffset 3s cubic-bezier(0.45, 0.05, 0.2, 1) 0.2s;
+}
+
+/* ---- Reveal (components/studio/Reveal.tsx): service detail pages ----
+   Rules (Kevin): seen movement >= 1s; trigger lines in vh (Reveal.tsx rootMargin -15%).
+   Divider lines are pseudo-elements so they can draw left to right with scaleX (GPU, no layout). */
+.detail-inclusions li::after,
+.price-detail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+  transform-origin: left center;
+}
+.detail-inclusions li::after {
+  bottom: 0;
+}
+.price-detail::before {
+  top: 0;
+}
+.back-link svg {
+  transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.back-link:hover svg {
+  transform: translateX(-5px);
+}
+.detail-inclusions li svg {
+  flex: none;
+}
+.detail-inclusions li svg path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Delays: one sequence per block. */
+  .detail-hero { --ease: cubic-bezier(0.16, 1, 0.3, 1); }
+  .detail-hero .detail-lead { --d: 0.35s; }
+  .detail-hero .detail-body { --d: 0.5s; }
+  .detail-hero .detail-body + .detail-body { --d: 0.62s; }
+  .detail-hero .detail-aside { --d: 0.45s; }
+  .detail-hero .rise { --d: 0.1s; }
+  .detail-inclusions li:nth-child(1) { --d: 0.15s; }
+  .detail-inclusions li:nth-child(2) { --d: 0.3s; }
+  .detail-inclusions li:nth-child(3) { --d: 0.45s; }
+  .detail-inclusions li:nth-child(4) { --d: 0.6s; }
+  .detail-inclusions li:nth-child(5) { --d: 0.75s; }
+  .detail-inclusions li:nth-child(6) { --d: 0.9s; }
+  .price-detail p { --d: 0.3s; }
+  .price-detail p + p { --d: 0.45s; }
+  .price-detail h2 { --d: 0.15s; }
+
+  /* Hidden start. Scripting-gated, so with no JS every word stays visible. */
+  @media (scripting: enabled) {
+    .detail-hero:not([data-reveal="in"]) > .back-link {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+    .detail-hero:not([data-reveal="in"]) .rise {
+      transform: translateY(115%);
+    }
+    .detail-hero:not([data-reveal="in"]) :is(.detail-lead, .detail-body) {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    .detail-hero:not([data-reveal="in"]) .detail-aside {
+      opacity: 0;
+      transform: translateY(40px) scale(0.97);
+    }
+    .detail-inclusions:not([data-reveal="in"]) :is(h2, li) {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    .detail-inclusions:not([data-reveal="in"]) li::after,
+    .price-detail:not([data-reveal="in"])::before {
+      transform: scaleX(0);
+    }
+    .detail-inclusions:not([data-reveal="in"]) li svg path {
+      stroke-dashoffset: 24;
+    }
+    .price-detail:not([data-reveal="in"]) :is(h2, p) {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    /* Failsafe: if the page never hydrates (no data-reveal at all), show everything after 6s. */
+    .detail-hero:not([data-reveal]) :is(.back-link, .rise, .detail-lead, .detail-body, .detail-aside),
+    .detail-inclusions:not([data-reveal]) :is(h2, li, svg path),
+    .detail-inclusions:not([data-reveal]) li::after,
+    .price-detail:not([data-reveal]) :is(h2, p),
+    .price-detail:not([data-reveal])::before {
+      animation: reveal-failsafe 1.2s ease-out 6s forwards;
+    }
+  }
+
+  /* In: slow transitions to the finished (server) state. */
+  [data-reveal="in"].detail-hero > .back-link {
+    transition: opacity 1.1s var(--ease), transform 1.1s var(--ease);
+  }
+  [data-reveal="in"].detail-hero .rise {
+    transition: transform 1.3s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+  }
+  [data-reveal="in"].detail-hero :is(.detail-lead, .detail-body) {
+    transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s),
+      transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+  }
+  [data-reveal="in"].detail-hero .detail-aside {
+    transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s),
+      transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+  }
+  [data-reveal="in"].detail-inclusions :is(h2, li) {
+    transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s),
+      transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+  }
+  [data-reveal="in"].detail-inclusions li::after {
+    transition: transform 1.4s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0s) + 0.1s);
+  }
+  [data-reveal="in"].detail-inclusions li svg path {
+    transition: stroke-dashoffset 1s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0s) + 0.45s);
+  }
+  [data-reveal="in"].price-detail::before {
+    transition: transform 1.8s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  [data-reveal="in"].price-detail :is(h2, p) {
+    transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s),
+      transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+  }
+}
+@keyframes reveal-failsafe {
+  to {
+    opacity: 1;
+    transform: none;
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .back-link svg {
+    transition: none;
+  }
 }
 
 /* Mobile menu: shadcn Sheet themed to the brand, slow soft slide */
