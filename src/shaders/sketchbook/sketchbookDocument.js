@@ -15,6 +15,14 @@ const HOST_STYLE = `<style id="threeui-sketchbook-host">
 html,body,.page{width:100%;height:100dvh;min-height:100dvh;overflow:hidden}
 body{font-family:var(--font)!important}
 body>.wash{display:block}
+/* Kev's Australian-plants wash (bg-wash.webp, 2400x1020): the plants sit at the far left/right edges and the
+   bottlebrush at bottom left. The template's "cover" crop cut the edges off and its paper fade hid the bottom,
+   so fit the width, anchor to the bottom and keep only a light veil at the top. */
+body>.wash{opacity:1!important;background-size:100% auto!important;background-position:center bottom!important}
+/* the image is 42.5vw tall at full width: fade its top edge into the paper so there's no seam */
+@media(min-aspect-ratio:4/3){body>.wash{-webkit-mask-image:linear-gradient(180deg,transparent calc(100% - 42.5vw),#000 calc(100% - 30vw));mask-image:linear-gradient(180deg,transparent calc(100% - 42.5vw),#000 calc(100% - 30vw))}}
+body>.wash:after{background:linear-gradient(180deg,rgba(236,231,220,.35) 0%,rgba(236,231,220,0) 40%)!important}
+@media(max-aspect-ratio:4/3){body>.wash{background-size:auto 46dvh!important;background-position:left bottom!important;-webkit-mask-image:linear-gradient(180deg,transparent calc(100% - 46dvh),#000 calc(100% - 34dvh));mask-image:linear-gradient(180deg,transparent calc(100% - 46dvh),#000 calc(100% - 34dvh))}}
 .page>.top,.page>.rule,.page>.about,.page>.plates,.page>.contact,.page>.foot{display:none!important}
 #sketchbook{width:100%;height:100dvh;min-height:100dvh;padding:12px 0 10px;align-content:center}
 #sketchbook>.botany,#sketchbook>.hero-kicker,#sketchbook>.hero-down{display:none!important}
@@ -38,7 +46,11 @@ body>.wash{display:block}
 const WHEEL_BRIDGE = `<script>addEventListener("wheel",function(e){if(e.ctrlKey)return;e.preventDefault();parent.postMessage({type:"sketchbook:wheel",dx:e.deltaX,dy:e.deltaY,mode:e.deltaMode},"*")},{passive:false});</script>`;
 
 // Gate mode (BookGate.tsx): the host turns pages on request and hears every page the reader settles on.
-const GATE_BRIDGE = `<script>window.__gatePage=function(i,n){parent.postMessage({type:"sketchbook:page",i:i,n:n},"*")};addEventListener("message",function(e){if(e.source!==parent||!e.data||e.data.type!=="sketchbook:step")return;var d=e.data.dir,at=turn?turn.to:idx;if(d==="prev"?at===0:at===M-1)return;hideHint();step(d)});</script>`;
+const GATE_BRIDGE = `<script>window.__gatePage=function(i,n){parent.postMessage({type:"sketchbook:page",i:i,n:n},"*")};function __sbOk(){return document.body.dataset.ready==="1"&&window.__sbShown===true}["pointerdown","click"].forEach(function(t){addEventListener(t,function(e){if(!__sbOk()){e.stopImmediatePropagation();e.preventDefault()}},true)});addEventListener("message",function(e){if(e.source!==parent||!e.data)return;if(e.data.type==="sketchbook:intro"){window.__sbShown=true;var s=window.__startIntro;window.__startIntro=null;if(s)setTimeout(s,300);return}if(e.data.type!=="sketchbook:step"||!__sbOk())return;if(introOn){spring=null;turn=null;endIntro();idx=LAND;paint();return}var d=e.data.dir,at=turn?turn.to:idx;if(d==="prev"?at===0:at===M-1)return;hideHint();step(d)});</script>`;
+
+// Every page image is decoded and the fonts are in once body[data-ready] is set; say so to the host, and
+// answer a ping too, because the frame can finish booting before the host page hydrates and listens.
+const READY_BRIDGE = `<script>addEventListener("message",function(e){if(e.source===parent&&e.data&&e.data.type==="sketchbook:ping"&&document.body.dataset.ready==="1")parent.postMessage({type:"sketchbook:ready"},"*")});</script>`;
 
 /**
  * @param {string} [assetBaseUrl]
@@ -71,7 +83,12 @@ export function createSketchbookDocument(assetBaseUrl = "/images/book/", { pages
     "const out=1-Math.max(0,Math.min(1,(t-0.10)/0.28));\n  const inn=Math.max(0,Math.min(1,(t-0.56)/0.30));",
     "const out=Math.max(0,1-t*2);\n  const inn=Math.max(0,Math.min(1,(t-0.35)*2));"
   );
+  html = html.replace("document.body.dataset.ready='1';", "document.body.dataset.ready='1';parent.postMessage({type:'sketchbook:ready'},'*');");
   if (gate) {
+    // the intro riffle waits for the host to show the book (sketchbook:intro), so it never plays unseen;
+    // turns and drags are ignored until then, so nothing flips onto pages that haven't decoded yet.
+    // A turn during the riffle skips it to the landing page (it used to stop mid-riffle, e.g. on page 14).
+    html = html.replace("setTimeout(startIntro,220);", "window.__startIntro=startIntro;");
     // report each settled page (not the intro riffle, not mid-turn), and say the wheel turns pages here
     html = html
       .replace("function paint(){\n  book.textContent='';", "function paint(){\n  if(!turn&&!introOn&&window.__gatePage)__gatePage(idx,M);\n  book.textContent='';")
@@ -80,5 +97,5 @@ export function createSketchbookDocument(assetBaseUrl = "/images/book/", { pages
   const withAssets = html.replaceAll("sketchbook/", base);
   return withAssets
     .replace("</head>", `${HOST_STYLE}</head>`)
-    .replace("</body>", `${WHEEL_BRIDGE}${gate ? GATE_BRIDGE : ""}</body>`);
+    .replace("</body>", `${WHEEL_BRIDGE}${READY_BRIDGE}${gate ? GATE_BRIDGE : ""}</body>`);
 }
