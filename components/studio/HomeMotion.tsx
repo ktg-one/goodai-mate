@@ -5,37 +5,13 @@
 // the wrapper data-reveal="armed" (hidden start), then "in" when it scrolls into view; the CSS in
 // globals.css ("Home motion") does the slow transitions. Reduced motion never arms anything.
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Asterisk } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { PHONE_DISPLAY, PHONE_HREF, SURVEY_URL } from "@/lib/links";
 import { Magnetic } from "@/components/ui/MagneticButton";
-
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function useReveal<T extends HTMLElement>(threshold = 0.15) {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || reduced()) return;
-    el.dataset.reveal = "armed";
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        el.dataset.reveal = "in";
-        io.disconnect();
-      },
-      { threshold },
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      delete el.dataset.reveal;
-    };
-  }, [threshold]);
-  return ref;
-}
+import { useReveal } from "@/components/studio/Reveal";
 
 /* 1. Promise strip. Handbook: 02-entrance-and-exit/word-by-word-reveal. Sparks turn slowly (CSS). */
 const PHRASES = ["Less chasing.", "Less copying.", "More getting on with it."];
