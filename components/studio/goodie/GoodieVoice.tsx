@@ -9,6 +9,7 @@ import {
   useConversationStatus,
 } from "@elevenlabs/react";
 import { MessageCircle, Mic, MicOff, PhoneOff, RotateCcw } from "lucide-react";
+import { VoiceRing } from "voice-ring";
 import { ELEVENLABS_AGENT_ID } from "@/lib/elevenlabs";
 import { SURVEY_URL } from "@/lib/links";
 
@@ -78,17 +79,36 @@ const COPY: Record<
 
 const BUSY: VoiceState[] = ["mic", "connecting"];
 
+// Voice ring (libraries.dev, MIT, pinned 0.2.0): the call button's orb. It drifts while idle, spins while
+// connecting, and moves with the visitor's mic (listening) or Goodie's voice (speaking). Kev's pick:
+// the "mono" type, two loops of ink tube that a voice opens into a turning globe, coloured terracotta
+// (--rust #a44328) through the "calm" emotion. Plain 2D canvas, no WebGL.
+const RING_TINT = { calm: { r: 164, g: 67, b: 40 } };
+const RING_STATE: Record<VoiceState, "idle" | "listening" | "speaking" | "processing"> = {
+  idle: "idle",
+  mic: "processing",
+  connecting: "processing",
+  listening: "listening",
+  speaking: "speaking",
+  ended: "idle",
+  blocked: "idle",
+  unavailable: "idle",
+};
+
 /** The voice panel. Pure presentation: every state can be rendered without a live call. */
 export function VoiceStage({
   state,
   onStart,
   onEnd,
   onSwitchToChat,
+  level,
 }: {
   state: VoiceState;
   onStart?: () => void;
   onEnd?: () => void;
   onSwitchToChat?: () => void;
+  /** 0..1, read every frame: the visitor's mic while listening, Goodie's voice while speaking. */
+  level?: () => number;
 }) {
   const c = COPY[state];
   const live = state === "listening" || state === "speaking";
@@ -104,6 +124,20 @@ export function VoiceStage({
         disabled={dead || BUSY.includes(state)}
       >
         <span className="gd-orb" aria-hidden="true">
+          {!dead && state !== "blocked" && (
+            <VoiceRing
+              className="gd-ring"
+              type="mono"
+              color="#333b32"
+              size={200}
+              state={RING_STATE[state]}
+              level={live ? level : undefined}
+              emotion="calm"
+              emotionColors={RING_TINT}
+              theme="light"
+              speed={0.8}
+            />
+          )}
           <Icon />
         </span>
         <span className="gd-orb-label">{c.label}</span>
@@ -136,7 +170,7 @@ export function VoiceStage({
 }
 
 function GoodieVoiceLive({ onSwitchToChat }: { onSwitchToChat: () => void }) {
-  const { startSession, endSession } = useConversationControls();
+  const { startSession, endSession, getInputVolume, getOutputVolume } = useConversationControls();
   const { status } = useConversationStatus();
   const { isSpeaking } = useConversationMode();
   const [phase, setPhase] = useState<"idle" | "mic" | "blocked" | "unavailable" | "ended">("idle");
@@ -178,7 +212,16 @@ function GoodieVoiceLive({ onSwitchToChat }: { onSwitchToChat: () => void }) {
   if (status === "connecting") state = "connecting";
   else if (status === "connected") state = isSpeaking ? "speaking" : "listening";
 
-  return <VoiceStage state={state} onStart={start} onEnd={endSession} onSwitchToChat={onSwitchToChat} />;
+  // The ring reads this every frame; the SDK's volumes are 0..1 already.
+  const level = useCallback(() => {
+    try {
+      return isSpeaking ? getOutputVolume() : getInputVolume();
+    } catch {
+      return 0;
+    }
+  }, [isSpeaking, getInputVolume, getOutputVolume]);
+
+  return <VoiceStage state={state} onStart={start} onEnd={endSession} onSwitchToChat={onSwitchToChat} level={level} />;
 }
 
 /** Voice through ElevenLabs' own React SDK, with our UI. Nothing starts until the visitor taps. */
