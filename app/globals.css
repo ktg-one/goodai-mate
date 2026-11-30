@@ -456,6 +456,25 @@ em {
 .floating-shapes[data-ready="true"] { opacity: 1; }
 .floating-shapes canvas { display: block; width: 100%; height: 100%; }
 @media (prefers-reduced-motion: reduce) { .floating-shapes { transition: none; } }
+/* Plant shadows on the wall (lazy Sunday afternoon): the leafy branch drawing as a soft, warm, blurred
+   shadow from the top corners. Still, until a breeze passes: FloatingShapes.tsx sets --breeze-a/-b. */
+.plant-shadow {
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  aspect-ratio: 355 / 1077;
+  background: #4a3420;
+  -webkit-mask: url(/images/drawings/branch.svg) center / contain no-repeat;
+  mask: url(/images/drawings/branch.svg) center / contain no-repeat;
+  filter: blur(18px);
+  opacity: .12;
+  mix-blend-mode: multiply;
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+.plant-shadow-a { top: -10vh; right: 4vw; height: 105vh; transform: rotate(calc(-32deg + var(--breeze-a, 0) * 1.6deg)); }
+.plant-shadow-b { top: 18vh; left: -4vw; height: 78vh; transform: rotate(calc(24deg + var(--breeze-b, 0) * 1.6deg)) scaleX(-1); opacity: .09; }
+@media (max-width: 760px) { .plant-shadow-b { display: none; } .plant-shadow-a { height: 70vh; right: -12vw; } }
 /* Anchors are invisible boxes; the canvas draws the shape on them. Size = height. */
 [data-float-shape] { position: absolute; display: block; aspect-ratio: 1; pointer-events: none; }
 /* Shape anchors (components/studio/ShapeAnchors.tsx): document-relative, in vh/vw. Starter layout. */

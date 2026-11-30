@@ -1,13 +1,18 @@
 "use client";
 
 // Good'Ai brand shapes, floating anywhere on the site (Kev, 2026-12-01: "all around the site, not bunched up").
+// Mood (Kev): a lazy Sunday afternoon. Hot, no wind, plant shadows on the wall. So: almost no motion
+// (Kev: "like a small breeze moved them but then still"). Every 12-26 s a light breeze crosses the
+// screen left to right: each shape leans and rocks a little as it arrives, then settles over ~5 s. In
+// between, only a faint breathing. A low warm sun from the upper left, and every
+// shape casting a soft long shadow down-right onto the page as if it were a wall.
 //
 // How to use: drop an empty anchor anywhere in the page and size it with CSS (its height = the shape's size):
 //   <span data-float-shape="arches" className="..." />     kinds: arches | blob | domes | ring | disc
 // One fixed, full-viewport three.js canvas (mounted once in app/layout.tsx) draws each shape centred on
 // its anchor every frame. So animate the ANCHOR with ScrollTrigger (x/y/scale/opacity) and the shape follows:
 // no measuring, no shape code. Anchors added or removed later are picked up automatically.
-// The shapes add only a slow idle drift of their own (periods of 9 s and up). Decorative: aria-hidden,
+// The shapes add only a slow idle breathing of their own (periods of 25 s and up). Decorative: aria-hidden,
 // no pointer events, three.js loaded on demand. Reduced motion: no drift; shapes still sit on their anchors.
 
 import { useEffect, useRef } from "react";
@@ -37,6 +42,8 @@ export function FloatingShapes() {
       }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.VSMShadowMap; // soft, blurred shadow edges
       renderer.domElement.setAttribute("aria-hidden", "true");
       host.appendChild(renderer.domElement);
 
@@ -50,10 +57,26 @@ export function FloatingShapes() {
       // Orthographic camera in CSS pixels: world units = screen pixels, origin at the viewport centre.
       const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000);
       camera.position.z = 2000;
-      scene.add(new THREE.HemisphereLight(0xffffff, 0xeceee4, 2.5));
-      const sun = new THREE.DirectionalLight(0xfff4e6, 1.1);
-      sun.position.set(-0.5, 0.8, 1);
-      scene.add(sun);
+      scene.add(new THREE.HemisphereLight(0xfff8ee, 0xe9e2d2, 2.2));
+      // Low afternoon sun, upper left and in front: shadows fall long and down-right onto the "wall".
+      const sun = new THREE.DirectionalLight(0xffe2b8, 1.5);
+      sun.position.set(-700, 760, 900);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.radius = 14;
+      sun.shadow.blurSamples = 16;
+      sun.shadow.bias = -0.0004;
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = 4000;
+      scene.add(sun, sun.target);
+      // The wall behind the shapes: shows only the shadows falling on it, in a warm brown.
+      const wall = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.ShadowMaterial({ color: 0x5a3d22, opacity: 0.16 }),
+      );
+      wall.position.z = -110;
+      wall.receiveShadow = true;
+      scene.add(wall);
 
       const disposables: { dispose: () => void }[] = [];
       const keep = <T extends { dispose: () => void }>(item: T) => (disposables.push(item), item);
@@ -96,6 +119,7 @@ export function FloatingShapes() {
           const d = new THREE.Mesh(dotGeo, mat(ink)); d.name = "dot"; g.add(d);
         }
         if (kind === "disc") g.add(new THREE.Mesh(discGeo, mat(sage)));
+        g.traverse((o) => { o.castShadow = true; });
         scene.add(g);
         return { group: g, mats };
       };
@@ -122,15 +146,39 @@ export function FloatingShapes() {
         renderer.setSize(w, h, false);
         camera.left = -w / 2; camera.right = w / 2; camera.top = h / 2; camera.bottom = -h / 2;
         camera.updateProjectionMatrix();
+        wall.scale.set(w * 3, h * 3, 1);
+        const cam = sun.shadow.camera, span = Math.max(w, h) * 1.2;
+        cam.left = -span; cam.right = span; cam.top = span; cam.bottom = -span;
+        cam.updateProjectionMatrix();
       };
 
       const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
       const onPointer = (e: PointerEvent) => { pointer.tx = e.clientX / w - 0.5; pointer.ty = e.clientY / h - 0.5; };
 
+      // The breeze: one gust at a time, crossing the viewport left to right in ~1.8 s.
+      const breeze = { start: -100, strength: 0, next: 6 + Math.random() * 6 };
+      /** How far a gust has pushed something at horizontal position fx (0 = left edge, 1 = right). */
+      const gustAt = (t: number, fx: number) => {
+        const dt = t - (breeze.start + Math.min(1, Math.max(0, fx)) * 1.8);
+        if (dt <= 0 || dt > 9) return 0;
+        return breeze.strength * Math.exp(-dt / 1.5) * Math.sin(dt * 2.1); // lean, rock back, settle (~3 s rocks)
+      };
+      const root = document.documentElement;
+
       const draw = (now: number) => {
         const t = reduce ? 0 : now / 1000;
-        pointer.x += (pointer.tx - pointer.x) * 0.05;
-        pointer.y += (pointer.ty - pointer.y) * 0.05;
+        if (!reduce && t > breeze.next) {
+          breeze.start = t;
+          breeze.strength = 0.55 + Math.random() * 0.45;
+          breeze.next = t + 12 + Math.random() * 14;
+        }
+        if (!reduce) {
+          // the plant shadows on the wall catch the same breeze (left one first)
+          root.style.setProperty("--breeze-b", gustAt(t, 0.05).toFixed(4));
+          root.style.setProperty("--breeze-a", gustAt(t, 0.9).toFixed(4));
+        }
+        pointer.x += (pointer.tx - pointer.x) * 0.02; // lazy: the shapes take their time to notice you
+        pointer.y += (pointer.ty - pointer.y) * 0.02;
         let anyBlob = false;
         for (const it of items) {
           const r = it.el.getBoundingClientRect();
@@ -140,14 +188,17 @@ export function FloatingShapes() {
           if (!visible) continue;
           const opacity = Number(getComputedStyle(it.el).opacity);
           it.mats.forEach((m) => { m.opacity = opacity; });
-          const bob = Math.sin(t / 1.6 + it.phase) * size * 0.04; // ~10 s idle drift
-          it.group.position.set(r.left + r.width / 2 - w / 2, h / 2 - (r.top + r.height / 2) + bob, 0);
+          const bob = Math.sin(t / 5 + it.phase) * size * 0.008; // faint ~31 s breathing between breezes
+          const cx = r.left + r.width / 2;
+          const light = it.kind === "ring" || it.kind === "disc" ? 1.4 : it.kind === "domes" ? 0.4 : 1; // heavy domes barely move
+          const gust = gustAt(t, cx / w) * light;
+          it.group.position.set(cx - w / 2 + gust * size * 0.025, h / 2 - (r.top + r.height / 2) + bob, 0);
           it.group.scale.setScalar(size);
-          it.group.rotation.z = Math.sin(t / 2.2 + it.phase) * 0.06; // ~14 s sway
-          it.group.rotation.y = -0.25 + pointer.x * 0.25 + (it.kind === "arches" ? Math.sin(t / 3 + it.phase) * 0.18 : 0);
-          it.group.rotation.x = 0.08 + pointer.y * 0.15;
+          it.group.rotation.z = Math.sin(t / 6.5 + it.phase) * 0.01 - gust * 0.07;
+          it.group.rotation.y = -0.25 + pointer.x * 0.08 + gust * 0.12;
+          it.group.rotation.x = 0.08 + pointer.y * 0.05;
           if (it.kind === "ring") {
-            const a = t * 0.2 + it.phase;
+            const a = t * 0.04 + it.phase; // one lap every ~2.5 minutes
             it.group.getObjectByName("dot")?.position.set(Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0);
           }
           if (it.kind === "blob") anyBlob = true;
@@ -156,7 +207,7 @@ export function FloatingShapes() {
           const p = blobGeo.attributes.position;
           for (let i = 0; i < p.count; i++) {
             const x = blobBase[i * 3], y = blobBase[i * 3 + 1], z = blobBase[i * 3 + 2];
-            const k = 1 + 0.22 * Math.sin(3 * x + t * 0.45 + 1.3) * Math.cos(2.5 * y - t * 0.35) + 0.12 * Math.sin(3.8 * y + 2.8 * x + t * 0.3);
+            const k = 1 + 0.22 * Math.sin(3 * x + t * 0.16 + 1.3) * Math.cos(2.5 * y - t * 0.12) + 0.12 * Math.sin(3.8 * y + 2.8 * x + t * 0.1);
             p.setXYZ(i, x * k, y * k, z * k);
           }
           p.needsUpdate = true;
@@ -188,6 +239,10 @@ export function FloatingShapes() {
         document.removeEventListener("visibilitychange", wake);
         items.forEach((it) => scene.remove(it.group));
         disposables.forEach((d) => d.dispose());
+        root.style.removeProperty("--breeze-a");
+        root.style.removeProperty("--breeze-b");
+        wall.geometry.dispose();
+        (wall.material as import("three").Material).dispose();
         renderer.dispose();
         renderer.forceContextLoss();
         renderer.domElement.remove();
@@ -198,5 +253,12 @@ export function FloatingShapes() {
     return () => { disposed = true; cleanup(); };
   }, []);
 
-  return <div ref={hostRef} className="floating-shapes" aria-hidden="true" />;
+  return (
+    <>
+      {/* Plant shadows on the wall: a blurred leafy branch from the top corners; they sway with the breeze (--breeze-*). */}
+      <div className="plant-shadow plant-shadow-a" aria-hidden="true" />
+      <div className="plant-shadow plant-shadow-b" aria-hidden="true" />
+      <div ref={hostRef} className="floating-shapes" aria-hidden="true" />
+    </>
+  );
 }
