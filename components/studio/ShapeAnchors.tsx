@@ -10,7 +10,7 @@ export function HomeShapeAnchors() {
   return (
     <>
       {ANCHORS.map((kind, i) => (
-        <span key={i} data-float-shape={kind} className={`shape-anchor shape-anchor-${i + 1}`} aria-hidden="true" />
+        <span key={i} data-float-shape={kind} className={`shape-anchor shape-anchor-${i + 1}${i % 2 ? " shape-anchor-alt" : ""}`} aria-hidden="true" />
       ))}
     </>
   );

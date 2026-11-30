@@ -28,11 +28,28 @@ export function FloatingShapes() {
     if (!host) return;
     let disposed = false;
     let cleanup = () => {};
+    let starting = false;
+    let tries = 0;
+    const hasAnchors = () => !!document.querySelector("[data-float-shape]");
 
-    (async () => {
-      const THREE = await import("three");
+    // Nothing loads (no three.js download, no WebGL context) until a page actually has an anchor.
+    const start = async () => {
+      if (starting || disposed || !hasAnchors()) return;
+      starting = true;
+      let THREE: typeof import("three");
+      try {
+        THREE = await import("three");
+      } catch {
+        // a transient chunk failure: allow another try on the next anchor change, a few times at most
+        starting = false;
+        if (++tries < 3) window.setTimeout(start, 4000);
+        return;
+      }
       if (disposed) return;
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      starter.disconnect();
+      // Reduced motion is read live: switching it on mid-visit stops drift, breeze and pointer tilt.
+      const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let reduce = motionQuery.matches;
 
       let renderer: import("three").WebGLRenderer;
       try {
@@ -130,6 +147,8 @@ export function FloatingShapes() {
         items = items.filter((it) => {
           if (els.includes(it.el)) return true;
           scene.remove(it.group);
+          // free its GPU materials now, not only when the whole canvas unmounts
+          it.mats.forEach((m) => { m.dispose(); const at = disposables.indexOf(m); if (at >= 0) disposables.splice(at, 1); });
           return false;
         });
         els.forEach((el, i) => {
@@ -138,6 +157,9 @@ export function FloatingShapes() {
           if (!KINDS.includes(kind)) return;
           items.push({ el, kind, ...build(kind), phase: i * 1.7 });
         });
+        // C6: only animate while there is something to draw; clear the canvas when the last anchor goes
+        if (items.length) wake();
+        else { cancelAnimationFrame(frame); frame = 0; renderer.clear(); }
       };
 
       let w = 0, h = 0;
@@ -177,8 +199,9 @@ export function FloatingShapes() {
           root.style.setProperty("--breeze-b", gustAt(t, 0.05).toFixed(4));
           root.style.setProperty("--breeze-a", gustAt(t, 0.9).toFixed(4));
         }
-        pointer.x += (pointer.tx - pointer.x) * 0.02; // lazy: the shapes take their time to notice you
-        pointer.y += (pointer.ty - pointer.y) * 0.02;
+        pointer.x += ((reduce ? 0 : pointer.tx) - pointer.x) * 0.02; // lazy: the shapes take their time to notice you
+        pointer.y += ((reduce ? 0 : pointer.ty) - pointer.y) * 0.02;
+        if (reduce) { pointer.x = 0; pointer.y = 0; }
         let anyBlob = false;
         for (const it of items) {
           const r = it.el.getBoundingClientRect();
@@ -218,8 +241,12 @@ export function FloatingShapes() {
 
       // Shapes track their anchors through scrolling and ScrollTrigger, so draw every frame (paused when the tab is hidden).
       let frame = 0;
-      const loop = (now: number) => { draw(now); frame = document.hidden ? 0 : requestAnimationFrame(loop); };
-      const wake = () => { if (!frame && !document.hidden) frame = requestAnimationFrame(loop); };
+      const loop = (now: number) => { draw(now); frame = document.hidden || !items.length ? 0 : requestAnimationFrame(loop); };
+      function wake() { if (!frame && !document.hidden && items.length) frame = requestAnimationFrame(loop); }
+      const onMotion = (e: MediaQueryListEvent) => {
+        reduce = e.matches;
+        if (reduce) { root.style.removeProperty("--breeze-a"); root.style.removeProperty("--breeze-b"); }
+      };
 
       resize();
       sync();
@@ -228,6 +255,7 @@ export function FloatingShapes() {
       window.addEventListener("resize", resize);
       window.addEventListener("pointermove", onPointer, { passive: true });
       document.addEventListener("visibilitychange", wake);
+      motionQuery.addEventListener("change", onMotion);
       host.dataset.ready = "true";
       wake();
 
@@ -237,6 +265,7 @@ export function FloatingShapes() {
         window.removeEventListener("resize", resize);
         window.removeEventListener("pointermove", onPointer);
         document.removeEventListener("visibilitychange", wake);
+        motionQuery.removeEventListener("change", onMotion);
         items.forEach((it) => scene.remove(it.group));
         disposables.forEach((d) => d.dispose());
         root.style.removeProperty("--breeze-a");
@@ -248,9 +277,13 @@ export function FloatingShapes() {
         renderer.domElement.remove();
         delete host.dataset.ready;
       };
-    })();
+    };
 
-    return () => { disposed = true; cleanup(); };
+    const starter = new MutationObserver(() => { if (hasAnchors()) start(); });
+    starter.observe(document.body, { childList: true, subtree: true });
+    start();
+
+    return () => { disposed = true; starter.disconnect(); cleanup(); };
   }, []);
 
   return (
