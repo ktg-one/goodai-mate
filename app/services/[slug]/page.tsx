@@ -78,7 +78,7 @@ export default async function ServicePage({
         </ol>
       </nav>
       <Reveal className="detail-hero">
-        <Link href="/#services" className="back-link">
+        <Link href="/#services" className="back-link" data-reveal-controls="">
           <ArrowLeft size={17} />
           All services
         </Link>
@@ -107,7 +107,7 @@ export default async function ServicePage({
               </ul>
             </Reveal>
           </div>
-          <aside className="detail-aside">
+          <Reveal as="aside" className="detail-aside" data-reveal-controls="">
             <h2>Scoped to your business.</h2>
             <p>We quote after we understand the work. No public price list.</p>
             <Link href={SURVEY_URL} className="button">
@@ -117,7 +117,7 @@ export default async function ServicePage({
               Start with our short business enquiry form. We’ll use what you share
               to understand the problem and the right next step.
             </p>
-          </aside>
+          </Reveal>
         </div>
       </Reveal>
       <Reveal className="price-detail">

@@ -2,58 +2,140 @@
 
 // Scroll reveal for server-rendered pages. The server HTML is the finished state.
 // CSS ("Reveal" in globals.css) hides [data-reveal-on] from first paint only when scripting is on and
-// motion is allowed, so nothing flashes visible-then-hidden. On mount we set data-reveal="armed", then
-// "in" once the block's top crosses 85% of the viewport; the CSS transitions do the motion (all >= 1s).
-// If hydration never happens, a CSS failsafe shows the content after 6s. Reduced motion: nothing hides.
+// motion is allowed. Once the Preloader exits, the observer starts at 85% of the viewport height.
+// The CSS failsafe can show content before hydration. Leave that content visible when JS catches up.
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-export function useReveal<T extends HTMLElement>(threshold = 0.15, rootMargin = "0px") {
+// Wait past the Preloader's CSS failsafe if the dynamic component never reports ready.
+const PRELOADER_FAILSAFE_MS = 22_500;
+
+export function useReveal<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   useEffect(() => {
+    if (!ref.current) return;
     const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.dataset.reveal = "in";
+    if (el.dataset.reveal === "in" || el.dataset.reveal === "shown") return;
+
+    const html = document.documentElement;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const failsafeStarted = () => getComputedStyle(el).getPropertyValue("--reveal-failsafe-started").trim() === "1";
+    if (motion.matches || failsafeStarted()) {
+      el.dataset.reveal = "shown";
       return;
     }
-    el.dataset.reveal = "armed";
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        el.dataset.reveal = "in";
-        io.disconnect();
-      },
-      { threshold, rootMargin },
-    );
-    // Wait out the Preloader (it sets html[data-loading] on a full page load) so the entrance plays
-    // where it can be seen, not behind the loader. One frame first, so its effect has run.
-    const html = document.documentElement;
-    const mo = new MutationObserver(() => {
-      if (html.dataset.loading) return;
-      mo.disconnect();
-      io.observe(el);
-    });
-    const raf = requestAnimationFrame(() => {
-      if (html.dataset.loading) mo.observe(html, { attributes: true, attributeFilter: ["data-loading"] });
-      else io.observe(el);
-    });
+
+    let observer: IntersectionObserver | undefined;
+    let readyObserver: MutationObserver | undefined;
+    let readyTimeout: number | undefined;
+    let lockedControls: HTMLElement[] = [];
+
+    function stopWaiting() {
+      readyObserver?.disconnect();
+      window.clearTimeout(readyTimeout);
+    }
+
+    function stopObserving() {
+      observer?.disconnect();
+      observer = undefined;
+      window.removeEventListener("resize", observeViewport);
+    }
+
+    function unlockControls() {
+      for (const control of lockedControls) control.inert = false;
+      lockedControls = [];
+    }
+
+    function showWithoutMotion() {
+      stopWaiting();
+      stopObserving();
+      el.dataset.reveal = "shown";
+      unlockControls();
+    }
+
+    function reveal() {
+      stopObserving();
+      el.dataset.reveal = "in";
+      const transitions = lockedControls.flatMap((control) =>
+        control.getAnimations?.().filter((animation) => "transitionProperty" in animation) ?? [],
+      );
+      void Promise.allSettled(transitions.map((transition) => transition.finished)).then(unlockControls);
+    }
+
+    function observeViewport() {
+      observer?.disconnect();
+      try {
+        const current = new IntersectionObserver(
+          ([entry]) => {
+            if (observer === current && entry?.isIntersecting) reveal();
+          },
+          { rootMargin: `0px 0px -${window.innerHeight * 0.15}px 0px` },
+        );
+        observer = current;
+        current.observe(el);
+      } catch {
+        showWithoutMotion();
+      }
+    }
+
+    function start() {
+      stopWaiting();
+      if (motion.matches || failsafeStarted()) {
+        showWithoutMotion();
+        return;
+      }
+
+      const controls = el.matches("[data-reveal-controls]")
+        ? [el]
+        : Array.from(el.querySelectorAll<HTMLElement>(":scope > [data-reveal-controls]"));
+      lockedControls = controls.filter((control) => !control.inert);
+      for (const control of lockedControls) control.inert = true;
+
+      el.dataset.reveal = "armed";
+      window.addEventListener("resize", observeViewport);
+      observeViewport();
+    }
+
+    function onMotionChange() {
+      if (motion.matches) showWithoutMotion();
+    }
+
+    motion.addEventListener("change", onMotionChange);
+    if (html.dataset.preloaderReady === "true") {
+      start();
+    } else {
+      try {
+        readyObserver = new MutationObserver(() => {
+          if (html.dataset.preloaderReady === "true") start();
+        });
+        readyObserver.observe(html, { attributes: true, attributeFilter: ["data-preloader-ready"] });
+        readyTimeout = window.setTimeout(showWithoutMotion, PRELOADER_FAILSAFE_MS);
+      } catch {
+        showWithoutMotion();
+      }
+    }
+
     return () => {
-      cancelAnimationFrame(raf);
-      mo.disconnect();
-      io.disconnect();
-      delete el.dataset.reveal;
+      stopWaiting();
+      stopObserving();
+      unlockControls();
+      motion.removeEventListener("change", onMotionChange);
+      if (el.dataset.reveal === "armed") delete el.dataset.reveal;
     };
-  }, [threshold, rootMargin]);
+  }, []);
   return ref;
 }
 
-export function Reveal({ className, children }: { className?: string; children: ReactNode }) {
-  // Bottom margin in % of the viewport (vh), not px: the trigger line sits at 85% of any screen height.
-  const ref = useReveal<HTMLDivElement>(0, "0px 0px -15% 0px");
+export function Reveal({ as: Element = "div", className, children, "data-reveal-controls": controls }: {
+  as?: "div" | "aside";
+  className?: string;
+  children: ReactNode;
+  "data-reveal-controls"?: "";
+}) {
+  const ref = useReveal<HTMLDivElement>();
   return (
-    <div ref={ref} className={className} data-reveal-on="">
+    <Element ref={ref} className={className} data-reveal-on="" data-reveal-controls={controls}>
       {children}
-    </div>
+    </Element>
   );
 }
