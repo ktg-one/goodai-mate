@@ -15,10 +15,10 @@ Environment variables supported in Vercel / `.env.local`:
 After an enquiry is received, the contact route optionally POSTs JSON to `LEAD_WEBHOOK_URL`. Unset URL means no webhook request. `LEAD_WEBHOOK_SECRET` enables HMAC signing (`X-GoodAi-Signature: sha256=<hex>`). Requests abort after 3 seconds; webhook failures only log a generic message and never change the visitor's response.
 
 Payload (all fields are strings):
-- `name`: empty because the current form does not collect a name.
+- `name`: empty for contact form submissions or the supplied visitor name for Goodie chat.
 - `email`: contact value when it matches email validation; otherwise empty.
 - `phone`: contact value when it is not an email; otherwise empty.
 - `message`: selected headaches followed by the note, separated by a newline.
-- `source`: always `"contact"`.
+- `source`: `"contact"` for form enquiries or `"chat"` for Goodie enquiries. Consumers should accept both values.
 - `submittedAt`: ISO 8601 UTC timestamp.
 

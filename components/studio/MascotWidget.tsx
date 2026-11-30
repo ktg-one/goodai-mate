@@ -7,7 +7,7 @@ import { Mascot } from "page-mascot";
 import { Phone, MessageSquare, Mic, Send, X } from "lucide-react";
 import { GoodieFace, LeafShadow } from "@/components/studio/goodie/GoodieArt";
 import "@/app/goodie-widget.css";
-import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/links";
+import { PHONE_DISPLAY, PHONE_HREF, SURVEY_URL } from "@/lib/links";
 
 const ElevenLabsMascot = dynamic(
   () => import("./ElevenLabsMascot").then((mod) => mod.ElevenLabsMascot),
@@ -164,7 +164,7 @@ export function MascotWidget() {
                     <small>Talk to the team</small>
                   </span>
                 </a>
-                <Link href="/contact" className="gd-action is-sage" onClick={() => setOpen(false)}>
+                <Link href={SURVEY_URL} className="gd-action is-sage" onClick={() => setOpen(false)}>
                   <span className="gd-action-ico" aria-hidden="true"><Send /></span>
                   <span>
                     Leave your details

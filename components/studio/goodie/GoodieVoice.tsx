@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useState } from "react";
 import {
   ConversationProvider,
   useConversationControls,
@@ -9,7 +10,7 @@ import {
 } from "@elevenlabs/react";
 import { MessageCircle, Mic, MicOff, PhoneOff, RotateCcw } from "lucide-react";
 import { ELEVENLABS_AGENT_ID } from "@/lib/elevenlabs";
-import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/links";
+import { SURVEY_URL } from "@/lib/links";
 
 export type VoiceState =
   | "idle"
@@ -69,7 +70,7 @@ const COPY: Record<
   },
   unavailable: {
     title: "Voice is having a rest",
-    sub: "Goodie can't take calls through the website right now. Chat is working fine, or give us a ring.",
+    sub: "Goodie can't take calls through the website right now. You can try text chat or leave an enquiry.",
     label: "Voice unavailable",
     icon: "off",
   },
@@ -120,9 +121,9 @@ export function VoiceStage({
             Type to Goodie
           </button>
           {state === "unavailable" && (
-            <a className="gd-pill" href={PHONE_HREF}>
-              Ring {PHONE_DISPLAY}
-            </a>
+            <Link className="gd-pill" href={SURVEY_URL}>
+              Leave an enquiry
+            </Link>
           )}
         </div>
       )}
@@ -140,13 +141,6 @@ function GoodieVoiceLive({ onSwitchToChat }: { onSwitchToChat: () => void }) {
   const { isSpeaking } = useConversationMode();
   const [phase, setPhase] = useState<"idle" | "mic" | "blocked" | "unavailable" | "ended">("idle");
   const [prevStatus, setPrevStatus] = useState(status);
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
 
   // Adjust state while rendering (React's recommended pattern) instead of in an effect.
   if (prevStatus !== status) {
@@ -169,8 +163,6 @@ function GoodieVoiceLive({ onSwitchToChat }: { onSwitchToChat: () => void }) {
       setPhase(name === "NotFoundError" ? "unavailable" : "blocked");
       return;
     }
-    // The panel may have closed while the permission prompt was up: do not open a call nobody can end.
-    if (!mounted.current) return;
     try {
       startSession({
         agentId: ELEVENLABS_AGENT_ID,
