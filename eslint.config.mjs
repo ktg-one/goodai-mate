@@ -52,6 +52,8 @@ const eslintConfig = defineConfig([
           "gd-orb",
           "gd-orb-btn",
           "gd-orb-label",
+          "gd-ring",
+          "gd-ring-face",
           "floating-shapes",
           "plant-shadow",
           "plant-shadow-a",
