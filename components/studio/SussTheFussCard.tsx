@@ -28,6 +28,7 @@ export function SussTheFussCard() {
   const reduceMotion = useReducedMotion();
   const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);
   const [step, setStep] = useState(0);
+  const [otherDrafts, setOtherDrafts] = useState<Partial<Record<QuestionKey, string>>>({});
   const [extra, setExtra] = useState("");
   const [contact, setContact] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -45,11 +46,27 @@ export function SussTheFussCard() {
   const atSummary = step >= total;
   const question = atSummary ? null : questionFor(QUESTION_KEYS[step], answers);
   const bottleneck = buildBottleneck(answers);
+  const otherDraft = question ? otherDrafts[question.key] ?? "" : "";
+  const canContinue = question && isAnswered(question.key, { ...answers, other: { [question.key]: otherDraft } });
 
-  const goTo = (next: number) => {
+  const goTo = (next: number, nextAnswers = answers) => {
     moved.current = true;
+    setAnswers(nextAnswers);
     setError("");
     setStep(next);
+  };
+
+  const advance = (key: QuestionKey, id: string | undefined, other: string) => {
+    // A new headache has different follow-ups, so the previous answers no longer apply.
+    const changedHeadache = key === "headache" &&
+      (id !== answers.headache || other !== (answers.other?.headache ?? ""));
+    const previous = changedHeadache ? EMPTY_ANSWERS : answers;
+    setOtherDrafts((drafts) => ({ ...(changedHeadache ? {} : drafts), [key]: other }));
+    goTo(step + 1, {
+      ...previous,
+      ...(key !== "costs" ? { [key]: id } : {}),
+      other: { ...previous.other, [key]: other },
+    });
   };
 
   const pick = (key: QuestionKey, id: string) => {
@@ -60,22 +77,26 @@ export function SussTheFussCard() {
       }));
       return;
     }
-    // A new headache has different follow-ups, so the previous answers no longer apply.
-    setAnswers((prev) => (key === "headache" && prev.headache !== id ? { ...EMPTY_ANSWERS, headache: id } : { ...prev, [key]: id }));
-    goTo(step + 1);
+    advance(key, id, "");
+  };
+
+  const continueAnswer = (key: QuestionKey) => {
+    const other = otherDraft.trim();
+    const id = key !== "costs" && !other ? answers[key] : undefined;
+    advance(key, id, other);
   };
 
   const restart = () => {
-    setAnswers(EMPTY_ANSWERS);
+    setOtherDrafts({});
     setExtra("");
     setContact("");
     setSubmitted(false);
-    goTo(0);
+    goTo(0, EMPTY_ANSWERS);
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!bottleneck || !contact.trim() || submitting || submitted) return;
+    if (!atSummary || !bottleneck || !contact.trim() || submitting || submitted) return;
     setSubmitting(true);
     setError("");
     try {
@@ -106,7 +127,7 @@ export function SussTheFussCard() {
   };
 
   const slide = reduceMotion
-    ? {}
+    ? { initial: false as const, animate: { opacity: 1, y: 0 }, transition: { duration: 0 } }
     : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 }, transition: { duration: 0.45, ease: EASE } };
 
   return (
@@ -122,7 +143,7 @@ export function SussTheFussCard() {
           Go see the kids.
         </h1>
         <p className="suss-intro">
-          Five quick taps and we’ll have the knot worked out. No tech jargon required.
+          Five quick questions and we’ll have the knot worked out. No tech jargon required.
         </p>
       </div>
 
@@ -134,27 +155,50 @@ export function SussTheFussCard() {
 
         <AnimatePresence mode="wait" initial={false}>
           {question ? (
-            <m.fieldset key={question.key} className="suss-step suss-question" {...slide}>
-              <legend ref={setHeading} tabIndex={-1} className="suss-question-title">
+            <m.div key={question.key} role="group" aria-labelledby="suss-question-title" className="suss-step suss-question" {...slide}>
+              <h2 id="suss-question-title" ref={setHeading} tabIndex={-1} className="suss-question-title">
                 {question.title}
-              </legend>
+              </h2>
               {question.hint && <p className="step-optional">{question.hint}</p>}
-              <div className="suss-chips pr-32 md:pr-0">
-                {question.options.map((option) => {
-                  const selected = question.multiple ? answers.costs.includes(option.id) : answers[question.key] === option.id;
-                  return (
-                    <button
-                      type="button"
-                      key={option.id}
-                      onClick={() => pick(question.key, option.id)}
-                      className={`suss-chip ${selected ? "is-selected" : ""}`}
-                      aria-pressed={selected}
-                    >
-                      <span>{option.label}</span>
-                      {selected && <Check size={13} className="chip-check" aria-hidden="true" />}
-                    </button>
-                  );
-                })}
+              {question.options.length > 0 && (
+                <div className="suss-chips pr-32 md:pr-0">
+                  {question.options.map((option) => {
+                    const selected = question.multiple ? answers.costs.includes(option.id) : !otherDraft.trim() && answers[question.key] === option.id;
+                    return (
+                      <button
+                        type="button"
+                        key={option.id}
+                        onClick={() => pick(question.key, option.id)}
+                        className={`suss-chip ${selected ? "is-selected" : ""}`}
+                        aria-pressed={selected}
+                      >
+                        <span>{option.label}</span>
+                        {selected && <Check size={13} className="chip-check" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="suss-other">
+                <label htmlFor="suss-other-answer" className="step-label">Other</label>
+                <input
+                  id="suss-other-answer"
+                  type="text"
+                  className="suss-input"
+                  placeholder="Type your own answer"
+                  maxLength={300}
+                  value={otherDraft}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setOtherDrafts((drafts) => ({ ...drafts, [question.key]: value }));
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      if (canContinue) continueAnswer(question.key);
+                    }
+                  }}
+                />
               </div>
               <div className="suss-nav">
                 {step > 0 && (
@@ -162,18 +206,16 @@ export function SussTheFussCard() {
                     <ArrowLeft size={15} aria-hidden="true" /> Back
                   </button>
                 )}
-                {(question.multiple || isAnswered(question.key, answers)) && (
-                  <button
-                    type="button"
-                    className="button suss-next"
-                    disabled={!isAnswered(question.key, answers)}
-                    onClick={() => goTo(step + 1)}
-                  >
-                    Next <ArrowRight size={17} aria-hidden="true" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="button suss-next"
+                  disabled={!canContinue}
+                  onClick={() => continueAnswer(question.key)}
+                >
+                  Next <ArrowRight size={17} aria-hidden="true" />
+                </button>
               </div>
-            </m.fieldset>
+            </m.div>
           ) : (
             <m.div key="summary" className="suss-step" {...slide}>
               <h2 ref={setHeading} tabIndex={-1} className="suss-question-title">
@@ -285,12 +327,6 @@ export function SussTheFussCard() {
             </button>
           </div>
         )}
-
-        <div className="suss-trust">
-          <span>✓ No corporate sales reps</span>
-          <span>✓ No lock-in contracts</span>
-          <span>✓ Just practical systems that work</span>
-        </div>
       </form>
     </div>
   );
