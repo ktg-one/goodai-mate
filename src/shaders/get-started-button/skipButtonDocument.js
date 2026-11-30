@@ -37,6 +37,6 @@ export function createSkipButtonDocument(label = "SKIP") {
     .replace('aria-label="Sign up"', `aria-label="${text}"`)
     .replace('<span class="label" aria-hidden="true">SIGN UP</span>', `<span class="label" aria-hidden="true">${text}</span>`)
     .replace("<title>Sign Up</title>", "<title>Skip to the site</title>")
-    .replace("</head>", "<style>html,body{background:transparent!important;color-scheme:normal}</style></head>")
+    .replace("</head>", "<style>html,body{background:transparent!important;color-scheme:normal}@media(prefers-reduced-motion:reduce){.cta .pen-wiggle{animation:none!important}}</style></head>")
     .replace("</body>", `${BRIDGE}</body>`);
 }
