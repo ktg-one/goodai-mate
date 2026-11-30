@@ -486,17 +486,48 @@
 .goodie-root .gd-pill svg { width: 1.125rem; height: 1.125rem; }
 .goodie-root .gd-voice-note { margin: 0.5rem 0 0; font-size: 0.75rem; line-height: 1.4; color: var(--gd-muted); max-width: 17rem; }
 
-/* ---------- quick-action card (closed launcher menu) ---------- */
+/* ---------- launcher and quick actions ---------- */
+.goodie-root[data-open] {
+  --gd-launcher-spring: cubic-bezier(0.22, 1.4, 0.36, 1);
+  --gd-launcher-duration: 620ms;
+}
+.goodie-root [data-goodie-launcher] {
+  transform-origin: 50% 78%;
+  transition: transform var(--gd-launcher-duration) var(--gd-launcher-spring);
+}
+.goodie-root[data-open="true"] [data-goodie-launcher] {
+  transform: translateY(-2px) scale(1.04);
+}
 .goodie-root .gd-card {
-  position: relative;
+  position: absolute;
+  inset-inline-end: env(safe-area-inset-right, 0px);
+  inset-block-end: calc(100% + 0.5rem);
   width: 19rem;
-  max-width: calc(100vw - 2rem);
+  max-width: calc(100vw - 2rem - env(safe-area-inset-right, 0px));
+  max-height: calc(100dvh - 9.5rem - env(safe-area-inset-bottom, 0px));
   padding: 1.25rem;
-  overflow: hidden;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   isolation: isolate;
   background: var(--gd-surface);
   border-radius: 1.75rem 2.25rem 1.75rem 2.5rem;
   box-shadow: 0 0 0 1px var(--gd-line), 0 28px 50px -26px rgb(51 59 50 / 0.5);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.94);
+  transform-origin: right bottom;
+  transition:
+    opacity 300ms var(--gd-ease),
+    transform var(--gd-launcher-duration) var(--gd-launcher-spring),
+    visibility 0s linear var(--gd-launcher-duration);
+}
+.goodie-root[data-open="true"] .gd-card {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition-delay: 0s;
 }
 .goodie-root .gd-action {
   display: flex;
@@ -534,6 +565,10 @@
 .goodie-root .gd-action small { display: block; font-size: 0.75rem; font-weight: 600; color: var(--gd-muted); line-height: 1.25; }
 
 @media (prefers-reduced-motion: reduce) {
+  .goodie-root[data-open] :is(.gd-card, [data-goodie-launcher]) {
+    transform: none;
+    transition: none;
+  }
   .goodie-root .gd-typing i { animation: none; opacity: 1; transform: rotate(-6deg); }
   .goodie-root .gd-orb::before,
   .goodie-root .gd-orb::after { animation: none !important; }

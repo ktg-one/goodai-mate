@@ -4,125 +4,179 @@
     "component": "components/layout/Navbar.tsx",
     "type": "hover/underline",
     "status": "completed",
-    "notes": "Implemented Framer Motion layoutId dynamic hover underline animation with GPU-accelerated transforms (scaleX, opacity), prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s movement duration curves."
+    "notes": "Implemented Framer Motion layoutId dynamic hover underline animation with GPU-accelerated transforms (scaleX, opacity), prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s movement duration curves.",
+    "live": false
   },
   {
     "id": "hero-cta-buttons",
     "component": "components/sections/Hero.tsx",
     "type": "hover/magnetic",
     "status": "completed",
-    "notes": "Implemented Framer Motion Magnetic hover component with GPU-accelerated spring physics (x, y), prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s movement duration curves."
+    "notes": "Implemented Framer Motion Magnetic hover component with GPU-accelerated spring physics (x, y), prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s movement duration curves.",
+    "live": true
   },
   {
     "id": "interactive-workflow-canvas",
     "component": "components/ui/InteractiveWorkflowCanvas.tsx",
     "type": "line/draw",
     "status": "completed",
-    "notes": "Implemented Framer Motion motion.path SVG draw-in animation for connecting lines with gradient strokes, 1.2s smooth duration curves, step-triggered pathLength animation, and prefers-reduced-motion compliance."
+    "notes": "Implemented Framer Motion motion.path SVG draw-in animation for connecting lines with gradient strokes, 1.2s smooth duration curves, step-triggered pathLength animation, and prefers-reduced-motion compliance.",
+    "live": false
   },
   {
     "id": "features-cards",
     "component": "components/sections/Features.tsx",
     "type": "hover/card-tilt",
     "status": "completed",
-    "notes": "Implemented Framer Motion 3D card tilt animation with perspective transform (rotateX, rotateY), translateZ depth layering, prefers-reduced-motion compliance via useReducedMotion, and spring transition duration curve >= 1.0s."
+    "notes": "Implemented Framer Motion 3D card tilt animation with perspective transform (rotateX, rotateY), translateZ depth layering, prefers-reduced-motion compliance via useReducedMotion, and spring transition duration curve >= 1.0s.",
+    "live": false
   },
   {
     "id": "pricing-cards",
     "component": "components/sections/Pricing.tsx",
     "type": "hover/card-scale",
     "status": "completed",
-    "notes": "Implemented Framer Motion whileHover card scale and elevation transforms (scale, translateY, dynamic shadow), prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s movement duration curves."
+    "notes": "Implemented Framer Motion whileHover card scale and elevation transforms (scale, translateY, dynamic shadow), prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s movement duration curves.",
+    "live": false
   },
   {
     "id": "faq-accordion",
     "component": "components/sections/FAQ.tsx",
     "type": "micro-interaction/expand",
     "status": "completed",
-    "notes": "Implemented Framer Motion staggered reveal micro-interactions for FAQ items, smooth chevron icon rotation with 1.0s ease-out duration curve, hover state transitions, and prefers-reduced-motion compliance via useReducedMotion."
+    "notes": "Implemented Framer Motion staggered reveal micro-interactions for FAQ items, smooth chevron icon rotation with 1.0s ease-out duration curve, hover state transitions, and prefers-reduced-motion compliance via useReducedMotion.",
+    "live": false
   },
   {
     "id": "cta-section-buttons",
     "component": "components/sections/CTA.tsx",
     "type": "hover/pulse-glow",
     "status": "completed",
-    "notes": "Implemented Framer Motion continuous pulse-glow box-shadow animation loops, scale/shadow transforms on whileHover and whileTap, smooth >=1.0s movement duration curves, and prefers-reduced-motion compliance via useReducedMotion."
+    "notes": "Implemented Framer Motion continuous pulse-glow box-shadow animation loops, scale/shadow transforms on whileHover and whileTap, smooth >=1.0s movement duration curves, and prefers-reduced-motion compliance via useReducedMotion.",
+    "live": false
   },
   {
     "id": "footer-nav-links",
     "component": "components/studio/Shell.tsx",
     "type": "hover/underline",
     "status": "completed",
-    "notes": "Implemented Framer Motion hover underline animation for StudioFooter navigation and policy links with scaleX/opacity transforms, duration curve >= 1.0s (1.0s cubic-bezier ease), and prefers-reduced-motion compliance via useReducedMotion."
+    "notes": "Implemented Framer Motion hover underline animation for StudioFooter navigation and policy links with scaleX/opacity transforms, duration curve >= 1.0s (1.0s cubic-bezier ease), and prefers-reduced-motion compliance via useReducedMotion.",
+    "live": true
   },
   {
     "id": "voice-widget-waveform",
     "component": "components/studio/TrilletVoiceWidget.tsx",
     "type": "micro-interaction/waveform",
     "status": "completed",
-    "notes": "Implemented Framer Motion organic waveform visualizer bar scaleY and opacity keyframe loops with transformOrigin bottom, slide-up panel AnimatePresence entrance, prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s movement duration curves."
+    "notes": "Implemented Framer Motion organic waveform visualizer bar scaleY and opacity keyframe loops with transformOrigin bottom, slide-up panel AnimatePresence entrance, prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s movement duration curves.",
+    "live": false
   },
   {
     "id": "services-carousel",
     "component": "components/sections/ServicesCarousel.tsx",
     "type": "scroll/parallax",
     "status": "completed",
-    "notes": "Implemented Framer Motion scroll parallax animation using useScroll scrollYProgress, GPU-accelerated useTransform parallax offsets (translateY, scale, opacity), prefers-reduced-motion compliance via useReducedMotion, and smooth movement duration curves."
+    "notes": "Implemented Framer Motion scroll parallax animation using useScroll scrollYProgress, GPU-accelerated useTransform parallax offsets (translateY, scale, opacity), prefers-reduced-motion compliance via useReducedMotion, and smooth movement duration curves.",
+    "live": false
   },
   {
     "id": "tech-specs-cards",
     "component": "components/sections/TechSpecs.tsx",
     "type": "line/draw",
     "status": "completed",
-    "notes": "Implemented Framer Motion animated line draw-in separators with scaleX on scroll, staggered spec card entrance transitions, hover elevation, prefers-reduced-motion compliance via useReducedMotion, and smooth duration curves >= 1.0s."
+    "notes": "Implemented Framer Motion animated line draw-in separators with scaleX on scroll, staggered spec card entrance transitions, hover elevation, prefers-reduced-motion compliance via useReducedMotion, and smooth duration curves >= 1.0s.",
+    "live": false
   },
   {
     "id": "suss-the-fuss-card",
     "component": "components/studio/SussTheFussCard.tsx",
     "type": "micro-interaction/chip-toggle",
     "status": "completed",
-    "notes": "Implemented Framer Motion interactive chip toggle micro-interactions with GPU-accelerated whileHover/whileTap scale and offset transforms, AnimatePresence checkmark entrance, submit button motion, 1.0s movement duration curves, and prefers-reduced-motion compliance via useReducedMotion."
+    "notes": "Implemented Framer Motion interactive chip toggle micro-interactions with GPU-accelerated whileHover/whileTap scale and offset transforms, AnimatePresence checkmark entrance, submit button motion, 1.0s movement duration curves, and prefers-reduced-motion compliance via useReducedMotion.",
+    "live": true
   },
   {
     "id": "workflow-preview",
     "component": "components/studio/WorkflowPreview.tsx",
     "type": "micro-interaction/step-transition",
     "status": "completed",
-    "notes": "Implemented Framer Motion step transition animations for scenario switching, staged list item reveal sequence, checkmark icon state transitions, micro-interaction hover/tap transforms, prefers-reduced-motion compliance via useReducedMotion, and smooth >= 1.0s duration curves."
+    "notes": "Implemented Framer Motion step transition animations for scenario switching, staged list item reveal sequence, checkmark icon state transitions, micro-interaction hover/tap transforms, prefers-reduced-motion compliance via useReducedMotion, and smooth >= 1.0s duration curves.",
+    "live": false
   },
   {
     "id": "voice-demo",
     "component": "components/studio/VoiceDemo.tsx",
     "type": "micro-interaction/button-hover",
     "status": "completed",
-    "notes": "Implemented Framer Motion entrance scroll reveal and micro-interaction hover/tap scale and translate transforms for interactive phone call link, action button, and contact link, with movement duration curves >= 1.0s and prefers-reduced-motion compliance via useReducedMotion."
+    "notes": "Implemented Framer Motion entrance scroll reveal and micro-interaction hover/tap scale and translate transforms for interactive phone call link, action button, and contact link, with movement duration curves >= 1.0s and prefers-reduced-motion compliance via useReducedMotion.",
+    "live": false
   },
   {
     "id": "visual-story",
     "component": "components/sections/VisualStory.tsx",
     "type": "scroll/pinned",
     "status": "completed",
-    "notes": "Implemented GSAP ScrollTrigger pinning and scroll-based section opacity transitions, Framer Motion AnimatePresence active chapter crossfades, whileHover/whileTap micro-interactions, smooth >= 1.0s movement duration curves, and prefers-reduced-motion accessibility compliance."
+    "notes": "Implemented GSAP ScrollTrigger pinning and scroll-based section opacity transitions, Framer Motion AnimatePresence active chapter crossfades, whileHover/whileTap micro-interactions, smooth >= 1.0s movement duration curves, and prefers-reduced-motion accessibility compliance.",
+    "live": false
   },
   {
     "id": "empathy-beats",
     "component": "components/sections/EmpathyBeats.tsx",
     "type": "scroll/fade-in",
     "status": "completed",
-    "notes": "Implemented Framer Motion staggered scroll fade-in and slide-up animations using whileInView, opacity and transform properties, subtle card hover micro-interaction, prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s duration curves."
+    "notes": "Implemented Framer Motion staggered scroll fade-in and slide-up animations using whileInView, opacity and transform properties, subtle card hover micro-interaction, prefers-reduced-motion compliance via useReducedMotion, and smooth >=1.0s duration curves.",
+    "live": false
   },
   {
     "id": "services-list",
     "component": "components/sections/ServicesList.tsx",
     "type": "hover/card-scale",
     "status": "completed",
-    "notes": "Implemented Framer Motion whileHover/whileTap card scale and x-offset transitions for service rows, staggered scroll reveal with whileInView, duration curves >= 1.0s (1.0s cubic-bezier ease), and prefers-reduced-motion accessibility support via useReducedMotion."
+    "notes": "Implemented Framer Motion whileHover/whileTap card scale and x-offset transitions for service rows, staggered scroll reveal with whileInView, duration curves >= 1.0s (1.0s cubic-bezier ease), and prefers-reduced-motion accessibility support via useReducedMotion.",
+    "live": true
   },
   {
     "id": "approach-steps",
     "component": "components/sections/ApproachSteps.tsx",
     "type": "scroll/slide-in",
     "status": "completed",
-    "notes": "Implemented Framer Motion scroll slide-in animations using whileInView, staggered step card reveal with >= 1.0s movement duration curves ([0.16, 1, 0.3, 1] cubic-bezier ease), interactive hover elevation, and prefers-reduced-motion accessibility compliance via useReducedMotion."
+    "notes": "Implemented Framer Motion scroll slide-in animations using whileInView, staggered step card reveal with >= 1.0s movement duration curves ([0.16, 1, 0.3, 1] cubic-bezier ease), interactive hover elevation, and prefers-reduced-motion accessibility compliance via useReducedMotion.",
+    "live": true
+  },
+  {
+    "id": "service-detail-page",
+    "component": "app/services/[slug]/page.tsx",
+    "type": "scroll/reveal + line/draw",
+    "status": "completed",
+    "live": true,
+    "notes": "New components/studio/Reveal.tsx (IntersectionObserver, vh rootMargin -15%, waits for the Preloader). Headline rises from a mask (1.3s), lead/body/aside fade-up in a stagger (1.2-1.4s), inclusion dividers draw left to right with scaleX (1.4s) and each check stroke draws (1s), price-detail top rule draws (1.8s). CSS-only transitions on transform/opacity/stroke-dashoffset. Hidden start is gated on @media (scripting: enabled) so no-JS stays readable, with a 6s CSS failsafe if hydration fails. Reduced motion: nothing hides or moves. HomeMotion now shares the same useReveal."
+  },
+  {
+    "id": "blog-index",
+    "component": "app/blog/page.tsx",
+    "type": "scroll/fade-in",
+    "status": "pending",
+    "live": true
+  },
+  {
+    "id": "blog-post",
+    "component": "app/blog/[slug]/page.tsx",
+    "type": "scroll/fade-in",
+    "status": "pending",
+    "live": true
+  },
+  {
+    "id": "contact-page-header",
+    "component": "app/contact/page.tsx",
+    "type": "scroll/rise",
+    "status": "pending",
+    "live": true
+  },
+  {
+    "id": "not-found",
+    "component": "app/not-found.tsx",
+    "type": "micro-interaction/entrance",
+    "status": "pending",
+    "live": true
   }
 ]
