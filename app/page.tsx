@@ -4,6 +4,7 @@ import { PromiseStrip, FaqList, ContactSection } from "@/components/studio/HomeM
 import { Hero } from "@/components/sections/Hero";
 import { ServicesList } from "@/components/sections/ServicesList";
 import { ApproachSteps } from "@/components/sections/ApproachSteps";
+import { HomeShapeAnchors } from "@/components/studio/ShapeAnchors";
 
 // Dynamic imports for GSAP-heavy components
 // Note: These are client-only components, so they'll only load on the client
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return <div className="home-page">
     {SHOW_PERTH_SKETCHBOOK && <PerthSketchbook />}
+    <HomeShapeAnchors />
     <Hero />
     <PromiseStrip />
     <ScrollStory />
