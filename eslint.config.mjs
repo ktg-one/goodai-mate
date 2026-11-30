@@ -53,6 +53,7 @@ const eslintConfig = defineConfig([
           "gd-orb-btn",
           "gd-orb-label",
           "gd-ring",
+          "gd-ring-face",
           "gd-panel",
           "gd-pill",
           "gd-round",

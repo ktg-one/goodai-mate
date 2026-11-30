@@ -454,7 +454,7 @@
 .goodie-root .gd-orb:has(.gd-ring)::before,
 .goodie-root .gd-orb:has(.gd-ring)::after { display: none; }
 .goodie-root .gd-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.goodie-root .gd-orb:has(.gd-ring) svg { position: relative; width: 2rem; height: 2rem; }
+.goodie-root .gd-orb:has(.gd-ring) svg.gd-ring-face { position: relative; width: 3.4rem; height: auto; color: var(--gd-ink); }
 .goodie-root .gd-orb-btn:active:not(:disabled) .gd-orb:has(.gd-ring) { transform: scale(0.97); box-shadow: none; }
 @keyframes gd-breathe {
   0%, 100% { transform: scale(0.96); opacity: 0.35; }

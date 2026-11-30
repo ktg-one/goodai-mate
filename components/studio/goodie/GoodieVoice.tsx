@@ -95,6 +95,17 @@ const RING_STATE: Record<VoiceState, "idle" | "listening" | "speaking" | "proces
   unavailable: "idle",
 };
 
+/** Goodie's face (same eyes and smile as GoodieArt), drawn as thin ink line art to sit inside the ring. */
+function GoodieFace() {
+  return (
+    <svg className="gd-ring-face" viewBox="16 31 32 24" aria-hidden="true">
+      <circle cx="23.5" cy="40" r="2.4" fill="currentColor" />
+      <circle cx="40.5" cy="40" r="2.4" fill="currentColor" />
+      <path d="M26 49c3.5 3.5 8.5 3.5 12 0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** The voice panel. Pure presentation: every state can be rendered without a live call. */
 export function VoiceStage({
   state,
@@ -113,6 +124,7 @@ export function VoiceStage({
   const c = COPY[state];
   const live = state === "listening" || state === "speaking";
   const dead = state === "unavailable";
+  const ring = !dead && state !== "blocked";
   const Icon = c.icon === "end" ? PhoneOff : c.icon === "off" ? MicOff : c.icon === "again" ? RotateCcw : Mic;
 
   return (
@@ -124,7 +136,7 @@ export function VoiceStage({
         disabled={dead || BUSY.includes(state)}
       >
         <span className="gd-orb" aria-hidden="true">
-          {!dead && state !== "blocked" && (
+          {ring && (
             <VoiceRing
               className="gd-ring"
               type="mono"
@@ -138,7 +150,7 @@ export function VoiceStage({
               speed={0.8}
             />
           )}
-          <Icon />
+          {ring ? <GoodieFace /> : <Icon />}
         </span>
         <span className="gd-orb-label">{c.label}</span>
       </button>
