@@ -2502,9 +2502,6 @@ html[data-shapes="ready"] .hero-study {
 }
 .suss-question {
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 .suss-question-title {
   padding: 0;
@@ -2522,6 +2519,15 @@ html[data-shapes="ready"] .hero-study {
   font-size: 15px;
   text-align: left;
 }
+.suss-other {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.suss-other .suss-input {
+  min-width: 0;
+  font-size: 16px;
+}
 .suss-knot {
   display: grid;
   gap: 6px;
@@ -2534,6 +2540,7 @@ html[data-shapes="ready"] .hero-study {
   font-size: 16px;
   line-height: 1.45;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .suss-nav {
   display: flex;
@@ -2555,17 +2562,11 @@ html[data-shapes="ready"] .hero-study {
 .suss-next {
   margin-left: auto;
 }
-
-.suss-trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 500;
+.suss-next:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
+
 .suss-success {
   padding-block: 40px;
   text-align: center;

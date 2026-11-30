@@ -9,6 +9,7 @@ import {
   QUESTION_KEYS,
   buildBottleneck,
   formatLeadNote,
+  isAnswered,
   isComplete,
   joinList,
   questionFor,
@@ -59,6 +60,35 @@ test("no bottleneck until every question is answered", () => {
 
 test("a follow-up that belongs to a different headache is rejected", () => {
   assert.equal(buildBottleneck({ ...full, headache: "inbox" }), null);
+});
+
+test("typed answers can complete all five questions and reach the lead note", () => {
+  const other = {
+    headache: "  Supplier orders go missing  ",
+    stall: "We track stock on a whiteboard",
+    frequency: "Every second Monday",
+    costs: "Urgent freight charges",
+    owner: "The packing lead",
+  };
+  const answers: Answers = { ...EMPTY_ANSWERS, other };
+  assert.equal(isComplete(answers), true);
+  const bottleneck = buildBottleneck(answers);
+  assert.equal(bottleneck?.headache, other.headache.trim());
+  assert.equal(bottleneck?.lines.length, QUESTION_KEYS.length);
+  const note = formatLeadNote(answers, "");
+  for (const answer of Object.values(other)) {
+    assert.ok(note.includes(answer.trim()));
+  }
+});
+
+test("a typed cost can accompany selected costs and whitespace cannot answer a question", () => {
+  const answers: Answers = { ...full, other: { costs: "Extra postage" } };
+  const note = formatLeadNote(answers, "");
+  assert.match(note, /jobs you never hear about again and late nights and weekends/);
+  assert.match(note, /Extra postage/);
+  for (const key of QUESTION_KEYS) {
+    assert.equal(isAnswered(key, { ...EMPTY_ANSWERS, other: { [key]: "  " } }), false);
+  }
 });
 
 test("the bottleneck is built only from the picked options", () => {
