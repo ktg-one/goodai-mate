@@ -441,6 +441,21 @@
 .goodie-root .gd-voice[data-state="blocked"] .gd-orb::after,
 .goodie-root .gd-voice[data-state="unavailable"] .gd-orb::before,
 .goodie-root .gd-voice[data-state="unavailable"] .gd-orb::after { display: none; }
+/* Voice ring (GoodieVoice.tsx): the orb becomes a light ring around a small icon. The ring replaces the
+   solid disc and the two outline rings; blocked/unavailable keep the quiet disc (no ring rendered). */
+.goodie-root .gd-orb:has(.gd-ring) {
+  width: 200px;
+  height: 200px;
+  margin: -2.5rem 0 -2rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--gd-ink);
+}
+.goodie-root .gd-orb:has(.gd-ring)::before,
+.goodie-root .gd-orb:has(.gd-ring)::after { display: none; }
+.goodie-root .gd-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.goodie-root .gd-orb:has(.gd-ring) svg.gd-ring-face { position: relative; width: 3.4rem; height: auto; color: var(--gd-ink); }
+.goodie-root .gd-orb-btn:active:not(:disabled) .gd-orb:has(.gd-ring) { transform: scale(0.97); box-shadow: none; }
 @keyframes gd-breathe {
   0%, 100% { transform: scale(0.96); opacity: 0.35; }
   50% { transform: scale(1.06); opacity: 0.1; }

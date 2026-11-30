@@ -1645,8 +1645,10 @@ const lab = new Lab({
     transition:opacity .2s ease, transform .22s cubic-bezier(.22,1,.36,1), border-radius .2s ease, padding .2s ease, box-shadow .2s ease;
     z-index:4;
   }
+  /* collapsed: every row (tag AND description) is 0fr and the hidden part takes no width, so a one-word
+     pill hugs its word; it only grows on hover/focus */
   .lab-lab .lab-lab-more {
-    display:grid; grid-template-rows:0fr; opacity:0;
+    display:grid; grid-template-rows:0fr; grid-auto-rows:0fr; width:0; opacity:0;
     transition:grid-template-rows .22s cubic-bezier(.22,1,.36,1), opacity .18s ease, margin-top .2s ease;
     overflow:hidden;
   }
@@ -1658,7 +1660,7 @@ const lab = new Lab({
     z-index:10; outline:none;
   }
   .lab-lab:hover .lab-lab-more, .lab-lab:focus-visible .lab-lab-more, .lab-lab.is-open .lab-lab-more {
-    grid-template-rows:1fr; opacity:1; margin-top:3px;
+    grid-template-rows:auto; grid-auto-rows:auto; width:auto; min-width:170px; white-space:normal; opacity:1; margin-top:3px;
   }
   .lab-lab .lab-tag {
     display:block; font-family:var(--serif); font-style:italic; font-weight:600;
@@ -1693,6 +1695,7 @@ const lab = new Lab({
     .lab-title { font-size:26px !important } .lab-title i { display:inline; margin-left:0.22em }
     .lab-ctl .ends { display:none }
     .lab-lab { padding:4px 8px; max-width:155px }
+    .lab-lab:hover .lab-lab-more, .lab-lab:focus-visible .lab-lab-more, .lab-lab.is-open .lab-lab-more { min-width:0 }
     .lab-lab strong { font-size:11px }
     .lab-lab small { font-size:9.5px }
   }`

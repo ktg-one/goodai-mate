@@ -2,9 +2,7 @@
 // headache down to one bottleneck.
 //
 // Nothing here calls a model. Every question, option and summary sentence is
-// written below, and the summary is assembled only from the options the
-// visitor picked. That is deliberate: an earlier AI-driven version was removed
-// because it made things up.
+// written below. The summary uses the visitor's picks and any answers they type.
 
 export type Option = {
   id: string;
@@ -116,6 +114,7 @@ export type Answers = {
   frequency?: string;
   costs: string[];
   owner?: string;
+  other?: Partial<Record<QuestionKey, string>>;
 };
 
 export const EMPTY_ANSWERS: Answers = { costs: [] };
@@ -141,7 +140,12 @@ export function questionFor(key: QuestionKey, answers: Answers): Question {
     case "headache":
       return { key, title: "What’s eating your week?", hint: "Pick the worst one. You can handball another after.", options: HEADACHES, multiple: false };
     case "stall":
-      return { key, title: "Where does it go wrong?", options: findHeadache(answers.headache)?.stalls ?? [], multiple: false };
+      return {
+        key,
+        title: "Where does it go wrong?",
+        options: answers.other?.headache?.trim() ? [] : findHeadache(answers.headache)?.stalls ?? [],
+        multiple: false,
+      };
     case "frequency":
       return { key, title: "How often does it bite?", options: FREQUENCIES, multiple: false };
     case "costs":
@@ -152,11 +156,12 @@ export function questionFor(key: QuestionKey, answers: Answers): Question {
 }
 
 export function isAnswered(key: QuestionKey, answers: Answers) {
+  if (answers.other?.[key]?.trim()) return true;
   return key === "costs" ? answers.costs.length > 0 : Boolean(answers[key]);
 }
 
 export function isComplete(answers: Answers) {
-  return QUESTION_KEYS.every((key) => isAnswered(key, answers)) && Boolean(resolve(answers));
+  return Boolean(buildBottleneck(answers));
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -165,34 +170,38 @@ export function joinList(items: string[]) {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-function resolve(answers: Answers) {
-  const headache = findHeadache(answers.headache);
-  const stall = headache?.stalls.find((item) => item.id === answers.stall);
-  const frequency = FREQUENCIES.find((item) => item.id === answers.frequency);
-  const owner = OWNERS.find((item) => item.id === answers.owner);
-  const costs = COSTS.filter((item) => answers.costs.includes(item.id));
-  if (!headache || !stall || !frequency || !owner || costs.length === 0) return null;
-  return { headache, stall, frequency, owner, costs };
-}
-
 export type Bottleneck = {
-  /** The headache label, for the lead email's subject area. */
+  /** The headache label or answer, for the lead email. */
   headache: string;
-  /** Plain sentences built only from the visitor's own picks. */
+  /** Lines built from the visitor's picks and written answers. */
   lines: string[];
 };
 
 /** The bottleneck in the visitor's own words, or null until every question is answered. */
 export function buildBottleneck(answers: Answers): Bottleneck | null {
-  const picked = resolve(answers);
-  if (!picked) return null;
+  const otherHeadache = answers.other?.headache?.trim();
+  const otherStall = answers.other?.stall?.trim();
+  const otherFrequency = answers.other?.frequency?.trim();
+  const otherCost = answers.other?.costs?.trim();
+  const otherOwner = answers.other?.owner?.trim();
+  const headacheOption = otherHeadache ? undefined : findHeadache(answers.headache);
+  const headache = otherHeadache || headacheOption?.label;
+  const stall = otherStall || headacheOption?.stalls.find((item) => item.id === answers.stall)?.says;
+  const frequency = otherFrequency || FREQUENCIES.find((item) => item.id === answers.frequency)?.says;
+  const owner = otherOwner || OWNERS.find((item) => item.id === answers.owner)?.says;
+  const costs = COSTS.filter((item) => answers.costs.includes(item.id)).map((cost) => cost.says);
+  if (!headache || !stall || !frequency || !owner || (!costs.length && !otherCost)) return null;
+
   return {
-    headache: picked.headache.label,
+    headache,
     lines: [
-      `${picked.headache.says}: ${picked.stall.says}.`,
-      `It happens ${picked.frequency.says}.`,
-      `It’s costing you ${joinList(picked.costs.map((cost) => cost.says))}.`,
-      `Right now ${picked.owner.says}.`,
+      ...(otherStall
+        ? [`Headache: ${headache}`, `Where it goes wrong: ${stall}`]
+        : [`${headacheOption?.says}: ${stall}.`]),
+      otherFrequency ? `Frequency: ${frequency}` : `It happens ${frequency}.`,
+      ...(costs.length ? [`It’s costing you ${joinList(costs)}.`] : []),
+      ...(otherCost ? [`Cost: ${otherCost}`] : []),
+      otherOwner ? `Who deals with it: ${owner}` : `Right now ${owner}.`,
     ],
   };
 }
