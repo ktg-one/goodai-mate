@@ -1,8 +1,8 @@
 "use client";
 
 // Calm entrance motion for the home page's quiet spots: promise strip, FAQ, contact.
-// Pattern: the server HTML is the finished state (all copy readable with no JS). Once mounted we mark
-// the wrapper data-reveal="armed" (hidden start), then "in" when it scrolls into view; the CSS in
+// Pattern: the server HTML is the finished state (all copy readable with no JS). After the Preloader exits,
+// the wrapper is marked data-reveal="armed", then "in" when it scrolls into view. The CSS in
 // globals.css ("Home motion") does the slow transitions. Reduced motion never arms anything.
 
 import { useEffect } from "react";
@@ -17,7 +17,7 @@ import { useReveal } from "@/components/studio/Reveal";
 const PHRASES = ["Less chasing.", "Less copying.", "More getting on with it."];
 
 export function PromiseStrip() {
-  const ref = useReveal<HTMLDivElement>(0.5);
+  const ref = useReveal<HTMLDivElement>();
   let i = 0;
   return (
     <div className="promise-strip" ref={ref}>
@@ -44,7 +44,7 @@ export function PromiseStrip() {
    Accordion (Radix: keyboard, aria, animated height). Radix unmounts closed answers, so each content uses
    forceMount: every answer stays in the server HTML for SEO, and CSS keeps it collapsed (see .faq in globals.css). */
 export function FaqList({ items }: { items: { q: string; a: string }[] }) {
-  const ref = useReveal<HTMLDivElement>(0.1);
+  const ref = useReveal<HTMLDivElement>();
   // Closed answers are collapsed by CSS only once this is set, so with no JS (or a failed hydration) every answer stays readable.
   useEffect(() => {
     const el = ref.current;
@@ -74,7 +74,7 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
    art is a filled shape), 02-entrance-and-exit/slide-up-reveal (headline), 04-micro-interactions/
    magnetic-button (round CTA, existing Magnetic). */
 export function ContactSection() {
-  const ref = useReveal<HTMLElement>(0.2);
+  const ref = useReveal<HTMLElement>();
   return (
     <section className="contact-section" id="contact" ref={ref}>
       <svg className="contact-branch" viewBox="0 0 355.5 1077" width={300} height={909} aria-hidden="true">

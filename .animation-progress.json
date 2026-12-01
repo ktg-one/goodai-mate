@@ -77,7 +77,7 @@
     "type": "scroll/parallax",
     "status": "completed",
     "notes": "Implemented Framer Motion scroll parallax animation using useScroll scrollYProgress, GPU-accelerated useTransform parallax offsets (translateY, scale, opacity), prefers-reduced-motion compliance via useReducedMotion, and smooth movement duration curves.",
-    "live": false
+    "live": true
   },
   {
     "id": "tech-specs-cards",
@@ -149,7 +149,7 @@
     "type": "scroll/reveal + line/draw",
     "status": "completed",
     "live": true,
-    "notes": "New components/studio/Reveal.tsx (IntersectionObserver, vh rootMargin -15%, waits for the Preloader). Headline rises from a mask (1.3s), lead/body/aside fade-up in a stagger (1.2-1.4s), inclusion dividers draw left to right with scaleX (1.4s) and each check stroke draws (1s), price-detail top rule draws (1.8s). CSS-only transitions on transform/opacity/stroke-dashoffset. Hidden start is gated on @media (scripting: enabled) so no-JS stays readable, with a 6s CSS failsafe if hydration fails. Reduced motion: nothing hides or moves. HomeMotion now shares the same useReveal."
+    "notes": "Reveal waits for the Preloader exit and places its trigger at 85% of viewport height, recalculating on resize. The service aside has its own observer. Scroll transitions take at least 1.5s and controls are disabled during the entrance. CSS keeps no-JS content visible and starts a failsafe after 6s if hydration fails. Reduced motion bypasses the reveals and the back arrow hover movement. HomeMotion shares useReveal."
   },
   {
     "id": "blog-index",

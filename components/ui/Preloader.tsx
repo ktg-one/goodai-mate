@@ -50,9 +50,6 @@ export function Preloader() {
                 if (disposed) return;
                 ScrollTrigger.refresh();
                 setIsLoading(false);
-                window.setTimeout(() => {
-                    delete document.documentElement.dataset.loading;
-                }, 450);
             }));
         });
 
@@ -63,7 +60,11 @@ export function Preloader() {
     }, []);
 
     return (
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" onExitComplete={() => {
+            const { dataset } = document.documentElement;
+            delete dataset.loading;
+            dataset.preloaderReady = "true";
+        }}>
             {isLoading && (
                 <m.div
                     key="preloader"

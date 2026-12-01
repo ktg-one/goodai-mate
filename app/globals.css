@@ -3511,12 +3511,6 @@ a.stack-card:focus-visible {
 .price-detail::before {
   top: 0;
 }
-.back-link svg {
-  transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.back-link:hover svg {
-  transform: translateX(-5px);
-}
 .detail-inclusions li svg {
   flex: none;
 }
@@ -3526,12 +3520,18 @@ a.stack-card:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .back-link svg {
+    transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .back-link:hover svg {
+    transform: translateX(-5px);
+  }
+
   /* Delays: one sequence per block. */
-  .detail-hero { --ease: cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-reveal-on] { --reveal-ease: cubic-bezier(0.16, 1, 0.3, 1); }
   .detail-hero .detail-lead { --d: 0.35s; }
   .detail-hero .detail-body { --d: 0.5s; }
   .detail-hero .detail-body + .detail-body { --d: 0.62s; }
-  .detail-hero .detail-aside { --d: 0.45s; }
   .detail-hero .rise { --d: 0.1s; }
   .detail-inclusions li:nth-child(1) { --d: 0.15s; }
   .detail-inclusions li:nth-child(2) { --d: 0.3s; }
@@ -3545,78 +3545,94 @@ a.stack-card:focus-visible {
 
   /* Hidden start. Scripting-gated, so with no JS every word stays visible. */
   @media (scripting: enabled) {
-    .detail-hero:not([data-reveal="in"]) > .back-link {
+    [data-reveal-on] { --reveal-failsafe-started: 0; }
+    [data-reveal-on]:not([data-reveal]) {
+      animation: reveal-failsafe-clock 1ms step-start 6s forwards;
+    }
+
+    .detail-hero:not([data-reveal="in"], [data-reveal="shown"]) > .back-link {
       opacity: 0;
+      visibility: hidden;
       transform: translateX(-16px);
     }
-    .detail-hero:not([data-reveal="in"]) .rise {
+    .detail-hero:not([data-reveal="in"], [data-reveal="shown"]) .rise {
       transform: translateY(115%);
     }
-    .detail-hero:not([data-reveal="in"]) :is(.detail-lead, .detail-body) {
+    .detail-hero:not([data-reveal="in"], [data-reveal="shown"]) :is(.detail-lead, .detail-body) {
       opacity: 0;
       transform: translateY(24px);
     }
-    .detail-hero:not([data-reveal="in"]) .detail-aside {
+    [data-reveal-on].detail-aside:not([data-reveal="in"], [data-reveal="shown"]) {
       opacity: 0;
       transform: translateY(40px) scale(0.97);
     }
-    .detail-inclusions:not([data-reveal="in"]) :is(h2, li) {
+    [data-reveal-on].detail-aside:not([data-reveal="in"], [data-reveal="shown"]) :is(a, button) {
+      visibility: hidden;
+    }
+    .detail-inclusions:not([data-reveal="in"], [data-reveal="shown"]) :is(h2, li) {
       opacity: 0;
       transform: translateY(18px);
     }
-    .detail-inclusions:not([data-reveal="in"]) li::after,
-    .price-detail:not([data-reveal="in"])::before {
+    .detail-inclusions:not([data-reveal="in"], [data-reveal="shown"]) li::after,
+    .price-detail:not([data-reveal="in"], [data-reveal="shown"])::before {
       transform: scaleX(0);
     }
-    .detail-inclusions:not([data-reveal="in"]) li svg path {
+    .detail-inclusions:not([data-reveal="in"], [data-reveal="shown"]) li svg path {
       stroke-dashoffset: 24;
     }
-    .price-detail:not([data-reveal="in"]) :is(h2, p) {
+    .price-detail:not([data-reveal="in"], [data-reveal="shown"]) :is(h2, p) {
       opacity: 0;
       transform: translateY(20px);
     }
 
     /* Failsafe: if the page never hydrates (no data-reveal at all), show everything after 6s. */
-    .detail-hero:not([data-reveal]) :is(.back-link, .rise, .detail-lead, .detail-body, .detail-aside),
+    .detail-hero:not([data-reveal]) :is(.rise, .detail-lead, .detail-body),
     .detail-inclusions:not([data-reveal]) :is(h2, li, svg path),
     .detail-inclusions:not([data-reveal]) li::after,
     .price-detail:not([data-reveal]) :is(h2, p),
     .price-detail:not([data-reveal])::before {
       animation: reveal-failsafe 1.2s ease-out 6s forwards;
     }
+    .detail-hero:not([data-reveal]) > .back-link {
+      animation: reveal-failsafe 1.2s ease-out 6s forwards,
+        reveal-controls-failsafe 1.2s step-end 6s forwards;
+    }
+    [data-reveal-on].detail-aside:not([data-reveal]) {
+      animation: reveal-failsafe-clock 1ms step-start 6s forwards,
+        reveal-failsafe 1.2s ease-out 6s forwards;
+    }
+    [data-reveal-on].detail-aside:not([data-reveal]) :is(a, button) {
+      animation: reveal-controls-failsafe 1.2s step-end 6s forwards;
+    }
   }
 
   /* In: slow transitions to the finished (server) state. */
   [data-reveal="in"].detail-hero > .back-link {
-    transition: opacity 1.1s var(--ease), transform 1.1s var(--ease);
+    transition: opacity 1.5s var(--reveal-ease), transform 1.5s var(--reveal-ease);
   }
   [data-reveal="in"].detail-hero .rise {
-    transition: transform 1.3s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+    transition: transform 1.5s var(--reveal-ease) var(--d, 0s);
   }
   [data-reveal="in"].detail-hero :is(.detail-lead, .detail-body) {
-    transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s),
-      transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+    transition: opacity 1.5s var(--reveal-ease) var(--d, 0s), transform 1.5s var(--reveal-ease) var(--d, 0s);
   }
-  [data-reveal="in"].detail-hero .detail-aside {
-    transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s),
-      transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+  [data-reveal="in"].detail-aside {
+    transition: opacity 1.5s var(--reveal-ease), transform 1.5s var(--reveal-ease);
   }
   [data-reveal="in"].detail-inclusions :is(h2, li) {
-    transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s),
-      transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+    transition: opacity 1.5s var(--reveal-ease) var(--d, 0s), transform 1.5s var(--reveal-ease) var(--d, 0s);
   }
   [data-reveal="in"].detail-inclusions li::after {
-    transition: transform 1.4s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0s) + 0.1s);
+    transition: transform 1.5s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0s) + 0.1s);
   }
   [data-reveal="in"].detail-inclusions li svg path {
-    transition: stroke-dashoffset 1s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0s) + 0.45s);
+    transition: stroke-dashoffset 1.5s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0s) + 0.45s);
   }
   [data-reveal="in"].price-detail::before {
     transition: transform 1.8s cubic-bezier(0.65, 0, 0.35, 1);
   }
   [data-reveal="in"].price-detail :is(h2, p) {
-    transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s),
-      transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s);
+    transition: opacity 1.5s var(--reveal-ease) var(--d, 0s), transform 1.5s var(--reveal-ease) var(--d, 0s);
   }
 }
 @keyframes reveal-failsafe {
@@ -3626,10 +3642,11 @@ a.stack-card:focus-visible {
     stroke-dashoffset: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .back-link svg {
-    transition: none;
-  }
+@keyframes reveal-failsafe-clock {
+  to { --reveal-failsafe-started: 1; }
+}
+@keyframes reveal-controls-failsafe {
+  to { visibility: visible; }
 }
 
 /* Mobile menu: shadcn Sheet themed to the brand, slow soft slide */
