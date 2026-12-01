@@ -1,3 +1,5 @@
+import { resolveBlogImageUrl } from "./blog-images.ts";
+
 export interface InstaticPostCells {
   title?: string;
   slug?: string;
@@ -60,12 +62,6 @@ function cleanExcerptText(raw: string): string {
     .trim();
 }
 
-function isUsableImageUrl(value: string): boolean {
-  if (!value || value.includes("hostingersite.com")) return false;
-  if (/^\/images\/(book|scroll)\//i.test(value)) return false;
-  return /^https?:\/\//i.test(value) || /^\/(?!\/)/.test(value);
-}
-
 function resolveCmsImageUrl(
   media: string | { url?: string; src?: string } | null | undefined,
   body: string,
@@ -78,13 +74,16 @@ function resolveCmsImageUrl(
     rawMedia = String(media.url || media.src || "").trim();
   }
 
-  let candidate = isUsableImageUrl(rawMedia) ? rawMedia : "";
+  let candidate = rawMedia ? resolveBlogImageUrl(rawMedia) : null;
   if (!candidate) {
     const pattern = /!\[[^\]]*\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g;
     for (const match of body.matchAll(pattern)) {
-      if (match[1] && isUsableImageUrl(match[1])) {
-        candidate = match[1];
-        break;
+      if (match[1]) {
+        const resolved = resolveBlogImageUrl(match[1]);
+        if (resolved) {
+          candidate = resolved;
+          break;
+        }
       }
     }
   }

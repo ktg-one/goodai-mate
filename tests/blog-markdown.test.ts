@@ -74,8 +74,24 @@ test("text after a Curated by trailer is removed", () => {
   assert.deepEqual(parse("Body\n\n===== Curated by Someone\nsecret"), [{ type: "p", text: "Body" }]);
 });
 
-test("hostingersite images are skipped, normal images kept", () => {
-  assert.deepEqual(parse("![a](https://x.hostingersite.com/a.png)"), []);
+test("dead ktg.one images are skipped, ktg.one image proxies unwrap straight to WordPress, normal images kept", () => {
+  const directWp = "https://lawngreen-mallard-558077.hostingersite.com/wp-content/uploads/2026/01/a.png";
+  assert.deepEqual(parse("![a](https://www.ktg.one/a.png)"), []);
+  assert.deepEqual(parse(`![wp](${directWp})`), [
+    { type: "image", alt: "wp", src: directWp },
+  ]);
+  assert.deepEqual(
+    parse(
+      "![proxied](https://www.ktg.one/_next/image?url=https%3A%2F%2Flawngreen-mallard-558077.hostingersite.com%2Fwp-content%2Fuploads%2F2026%2F01%2Fa.png&w=1080&q=75)",
+    ),
+    [{ type: "image", alt: "proxied", src: directWp }],
+  );
+  assert.deepEqual(
+    parse(
+      "![proxied2](https://www.ktg.one/next/image?url=https%3A%2F%2Flawngreen-mallard-558077.hostingersite.com%2Fwp-content%2Fuploads%2F2026%2F01%2Fa.png&w=1080&q=75)",
+    ),
+    [{ type: "image", alt: "proxied2", src: directWp }],
+  );
   assert.deepEqual(parse("![alt](https://example.com/a.png)"), [
     { type: "image", alt: "alt", src: "https://example.com/a.png" },
   ]);

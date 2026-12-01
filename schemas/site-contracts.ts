@@ -24,7 +24,7 @@ export interface BlogPostContract {
 export const FORBIDDEN_BLOG_IMAGE_PATTERNS: readonly RegExp[] = [
   /^\/images\/book\//i,
   /^\/images\/scroll\//i,
-  /hostingersite\.com/i,
+  /^https?:\/\/(?:[^/]+\.)?ktg\.one(?:\/|$|\?)/i,
 ];
 
 export function isValidBlogCoverImage(url: string | null): boolean {

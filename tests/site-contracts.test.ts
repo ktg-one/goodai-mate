@@ -9,12 +9,22 @@ import {
 import { normalizePost } from "../lib/instatic.ts";
 import { LAYER_COPY, MACHINE_LABELS } from "../lib/stack.ts";
 
-test("Blog schema: rejects homepage scroll/book sketches and dead hostinger URLs as cover images", () => {
+test("Blog schema: rejects homepage scroll/book sketches, dead ktg.one URLs, and bare media IDs while allowing direct WordPress images", () => {
   assert.equal(isValidBlogCoverImage(null), true);
   assert.equal(isValidBlogCoverImage("https://ktg-nas.blowfish-snares.ts.net/uploads/cover.webp"), true);
+  assert.equal(
+    isValidBlogCoverImage("https://lawngreen-mallard-558077.hostingersite.com/wp-content/uploads/2026/01/img.png"),
+    true,
+  );
   assert.equal(isValidBlogCoverImage("/images/book/1-sketch.webp"), false);
   assert.equal(isValidBlogCoverImage("/images/scroll/3-sketch.webp"), false);
-  assert.equal(isValidBlogCoverImage("https://lawngreen-mallard-558077.hostingersite.com/img.png"), false);
+  assert.equal(
+    isValidBlogCoverImage(
+      "https://www.ktg.one/_next/image?url=https%3A%2F%2Flawngreen-mallard-558077.hostingersite.com%2Fimg.png",
+    ),
+    false,
+  );
+  assert.equal(isValidBlogCoverImage("https://www.ktg.one/img.png"), false);
   assert.equal(isValidBlogCoverImage("8NGFPbc6mstjoQ5tGdbj8"), false);
   assert.equal(isValidBlogCoverImage("EbFXF9-kxXTSz0-E-Zt-s"), false);
   assert.equal(isValidBlogCoverImage("//example.com/img.png"), false);
