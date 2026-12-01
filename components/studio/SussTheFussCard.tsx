@@ -186,6 +186,7 @@ export function SussTheFussCard() {
                   type="text"
                   className="suss-input"
                   placeholder="Type your own answer"
+                  required={question.options.length === 0}
                   maxLength={300}
                   value={otherDraft}
                   onChange={(event) => {

@@ -21,5 +21,6 @@ The follow-up passes 140 tests and the production build. It is pending merge and
 Branch `fix/contact-form-other` gives question headings space above their buttons and adds a typed Other answer to each question. Drafts survive going back, changing the first answer clears dependent answers, and the review and enquiry note include typed responses. The cost step accepts typed and preset answers together.
 
 The contact card no longer includes the promotional footer strip.
+The Other field is required when a question has no preset options.
 
 The build and 142 tests pass, and lint reports zero errors. Chrome checks passed at 320, 390, and 1440 pixels, including keyboard navigation, draft retention, and an intercepted enquiry request.
