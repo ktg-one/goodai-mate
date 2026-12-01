@@ -60,24 +60,35 @@ function cleanExcerptText(raw: string): string {
     .trim();
 }
 
+function isUsableImageUrl(value: string): boolean {
+  if (!value || value.includes("hostingersite.com")) return false;
+  if (/^\/images\/(book|scroll)\//i.test(value)) return false;
+  return /^https?:\/\//i.test(value) || /^\/(?!\/)/.test(value);
+}
+
 function resolveCmsImageUrl(
   media: string | { url?: string; src?: string } | null | undefined,
   body: string,
   baseUrl: string,
 ): string | null {
-  let candidate = "";
+  let rawMedia = "";
   if (typeof media === "string" && media.trim()) {
-    candidate = media.trim();
+    rawMedia = media.trim();
   } else if (media && typeof media === "object") {
-    candidate = String(media.url || media.src || "").trim();
+    rawMedia = String(media.url || media.src || "").trim();
   }
+
+  let candidate = isUsableImageUrl(rawMedia) ? rawMedia : "";
   if (!candidate) {
-    const match = /!\[[^\]]*\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/.exec(body);
-    if (match?.[1] && !match[1].includes("hostingersite.com")) {
-      candidate = match[1];
+    const pattern = /!\[[^\]]*\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g;
+    for (const match of body.matchAll(pattern)) {
+      if (match[1] && isUsableImageUrl(match[1])) {
+        candidate = match[1];
+        break;
+      }
     }
   }
-  if (!candidate || candidate.includes("hostingersite.com")) return null;
+  if (!candidate) return null;
   if (candidate.startsWith("/admin/") || candidate.startsWith("/uploads/")) {
     return `${baseUrl}${candidate}`;
   }

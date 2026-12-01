@@ -15,6 +15,9 @@ test("Blog schema: rejects homepage scroll/book sketches and dead hostinger URLs
   assert.equal(isValidBlogCoverImage("/images/book/1-sketch.webp"), false);
   assert.equal(isValidBlogCoverImage("/images/scroll/3-sketch.webp"), false);
   assert.equal(isValidBlogCoverImage("https://lawngreen-mallard-558077.hostingersite.com/img.png"), false);
+  assert.equal(isValidBlogCoverImage("8NGFPbc6mstjoQ5tGdbj8"), false);
+  assert.equal(isValidBlogCoverImage("EbFXF9-kxXTSz0-E-Zt-s"), false);
+  assert.equal(isValidBlogCoverImage("//example.com/img.png"), false);
 });
 
 test("Blog schema: normalizePost leaves coverImage null when CMS has no image instead of injecting homepage art", () => {

@@ -163,6 +163,59 @@ describe("lib/instatic.ts", () => {
     const bodyImgPost = normalizePost(markdownBodyEntry, baseUrl);
     assert.equal(bodyImgPost.coverImage, `${baseUrl}/uploads/body-art.png`);
   });
+
+  it("normalizePost ignores bare unresolved CMS media IDs and falls back to body image or null", () => {
+    const baseUrl = "https://ktg-nas.blowfish-snares.ts.net";
+
+    const bareIdNoBodyImg: InstaticEntry<InstaticPostCells> = {
+      id: "bare-1",
+      tableSlug: "posts",
+      slug: "simplify-everything",
+      status: "published",
+      cells: {
+        featuredMedia: "8NGFPbc6mstjoQ5tGdbj8",
+        body: "Plain body without any embedded markdown images.",
+      },
+    };
+    assert.equal(normalizePost(bareIdNoBodyImg, baseUrl).coverImage, null);
+
+    const mediumImg = "https://cdn-images-1.medium.com/max/1024/1*01k3rcbycZkgEkMQwNaiGQ.png";
+    const bareIdWithBodyImg: InstaticEntry<InstaticPostCells> = {
+      id: "bare-2",
+      tableSlug: "posts",
+      slug: "r7-cliff",
+      status: "published",
+      cells: {
+        featuredMedia: "EbFXF9-kxXTSz0-E-Zt-s",
+        body: `Intro\n\n![chart](${mediumImg})`,
+      },
+    };
+    assert.equal(normalizePost(bareIdWithBodyImg, baseUrl).coverImage, mediumImg);
+
+    const protocolRelative: InstaticEntry<InstaticPostCells> = {
+      id: "proto-1",
+      tableSlug: "posts",
+      slug: "proto-rel",
+      status: "published",
+      cells: {
+        coverImage: "//example.com/protocol-relative.png",
+        body: "Plain body.",
+      },
+    };
+    assert.equal(normalizePost(protocolRelative, baseUrl).coverImage, null);
+
+    const relativeNoSlash: InstaticEntry<InstaticPostCells> = {
+      id: "rel-noslash-1",
+      tableSlug: "posts",
+      slug: "rel-noslash",
+      status: "published",
+      cells: {
+        coverImage: "relative-no-slash.jpg",
+        body: "Plain body.",
+      },
+    };
+    assert.equal(normalizePost(relativeNoSlash, baseUrl).coverImage, null);
+  });
 });
 
 describe("CMS fetch: timeout and no cached empty list", () => {
