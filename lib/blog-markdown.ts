@@ -2,6 +2,8 @@
 // Output is data only: text fields are raw strings that the page renders as React text
 // (React escapes them), and links are limited to http(s) and site-relative paths.
 
+import { resolveBlogImageUrl } from "./blog-images.ts";
+
 export type Block =
   | { type: "p"; text: string }
   | { type: "h2" | "h3" | "h4"; text: string }
@@ -150,8 +152,9 @@ export function parseBlocks(markdown: string, postTitle: string): Block[] {
     const imgMatch = IMAGE_RE.exec(trimmed);
     // an unsafe site-relative image target is not an image: it falls through to paragraph text
     if (imgMatch && (!imgMatch[2].startsWith("/") || isSafeSitePath(imgMatch[2]))) {
-      if (!imgMatch[2].includes("hostingersite.com")) {
-        blocks.push({ type: "image", alt: imgMatch[1], src: imgMatch[2] });
+      const resolvedSrc = resolveBlogImageUrl(imgMatch[2]);
+      if (resolvedSrc) {
+        blocks.push({ type: "image", alt: imgMatch[1], src: resolvedSrc });
       }
       i++;
       continue;

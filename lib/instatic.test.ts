@@ -111,7 +111,7 @@ describe("lib/instatic.ts", () => {
     assert.equal(post.excerpt.length, 168);
   });
 
-  it("normalizePost resolves relative CMS images and excludes hostingersite.com", () => {
+  it("normalizePost resolves relative CMS images, keeps WordPress host, and unwraps ktg.one proxies", () => {
     const baseUrl = "https://ktg-nas.blowfish-snares.ts.net";
 
     const relativeEntry: InstaticEntry<InstaticPostCells> = {
@@ -138,18 +138,62 @@ describe("lib/instatic.ts", () => {
     const objPost = normalizePost(objectEntry, baseUrl);
     assert.equal(objPost.coverImage, `${baseUrl}/admin/assets/header.webp`);
 
-    const hostingerEntry: InstaticEntry<InstaticPostCells> = {
-      id: "hostinger-1",
+    const directWp = "https://lawngreen-mallard-558077.hostingersite.com/wp-content/uploads/2026/01/photo.png";
+    const wpEntry: InstaticEntry<InstaticPostCells> = {
+      id: "wp-1",
       tableSlug: "posts",
-      slug: "hostinger-img",
+      slug: "wp-img",
       status: "published",
       cells: {
-        featuredMedia: "https://evil.hostingersite.com/img.jpg",
-        body: "![image](https://evil.hostingersite.com/other.jpg)",
+        featuredMedia: directWp,
       },
     };
-    const hostingerPost = normalizePost(hostingerEntry, baseUrl);
-    assert.equal(hostingerPost.coverImage, null);
+    assert.equal(normalizePost(wpEntry, baseUrl).coverImage, directWp);
+
+    const ktgProxy =
+      "https://www.ktg.one/_next/image?url=https%3A%2F%2Flawngreen-mallard-558077.hostingersite.com%2Fwp-content%2Fuploads%2F2026%2F01%2Fphoto.png&w=1080&q=75";
+    const ktgProxyMediaPost = normalizePost(
+      {
+        id: "ktg-proxy-1",
+        tableSlug: "posts",
+        slug: "ktg-proxy-media",
+        status: "published",
+        cells: { featuredMedia: ktgProxy },
+      },
+      baseUrl,
+    );
+    assert.equal(ktgProxyMediaPost.coverImage, directWp);
+
+    const ktgNextProxyWithAmp =
+      "https://www.ktg.one/next/image?url=https%3A%2F%2Flawngreen-mallard-558077.hostingersite.com%2Fwp-content%2Fuploads%2F2026%2F01%2Fphoto.png&amp;w=1080&amp;q=75";
+    const ktgProxyBodyPost = normalizePost(
+      {
+        id: "ktg-proxy-2",
+        tableSlug: "posts",
+        slug: "ktg-proxy-body",
+        status: "published",
+        cells: {
+          body: `Intro\n\n![chart](${ktgNextProxyWithAmp})`,
+        },
+      },
+      baseUrl,
+    );
+    assert.equal(ktgProxyBodyPost.coverImage, directWp);
+
+    const deadKtgOnePost = normalizePost(
+      {
+        id: "ktg-dead-1",
+        tableSlug: "posts",
+        slug: "ktg-dead",
+        status: "published",
+        cells: {
+          featuredMedia: "https://www.ktg.one/old.jpg",
+          body: "![image](https://ktg.one/other.jpg)",
+        },
+      },
+      baseUrl,
+    );
+    assert.equal(deadKtgOnePost.coverImage, null);
 
     const markdownBodyEntry: InstaticEntry<InstaticPostCells> = {
       id: "body-img-1",
@@ -162,6 +206,59 @@ describe("lib/instatic.ts", () => {
     };
     const bodyImgPost = normalizePost(markdownBodyEntry, baseUrl);
     assert.equal(bodyImgPost.coverImage, `${baseUrl}/uploads/body-art.png`);
+  });
+
+  it("normalizePost ignores bare unresolved CMS media IDs and falls back to body image or null", () => {
+    const baseUrl = "https://ktg-nas.blowfish-snares.ts.net";
+
+    const bareIdNoBodyImg: InstaticEntry<InstaticPostCells> = {
+      id: "bare-1",
+      tableSlug: "posts",
+      slug: "simplify-everything",
+      status: "published",
+      cells: {
+        featuredMedia: "8NGFPbc6mstjoQ5tGdbj8",
+        body: "Plain body without any embedded markdown images.",
+      },
+    };
+    assert.equal(normalizePost(bareIdNoBodyImg, baseUrl).coverImage, null);
+
+    const mediumImg = "https://cdn-images-1.medium.com/max/1024/1*01k3rcbycZkgEkMQwNaiGQ.png";
+    const bareIdWithBodyImg: InstaticEntry<InstaticPostCells> = {
+      id: "bare-2",
+      tableSlug: "posts",
+      slug: "r7-cliff",
+      status: "published",
+      cells: {
+        featuredMedia: "EbFXF9-kxXTSz0-E-Zt-s",
+        body: `Intro\n\n![chart](${mediumImg})`,
+      },
+    };
+    assert.equal(normalizePost(bareIdWithBodyImg, baseUrl).coverImage, mediumImg);
+
+    const protocolRelative: InstaticEntry<InstaticPostCells> = {
+      id: "proto-1",
+      tableSlug: "posts",
+      slug: "proto-rel",
+      status: "published",
+      cells: {
+        coverImage: "//example.com/protocol-relative.png",
+        body: "Plain body.",
+      },
+    };
+    assert.equal(normalizePost(protocolRelative, baseUrl).coverImage, null);
+
+    const relativeNoSlash: InstaticEntry<InstaticPostCells> = {
+      id: "rel-noslash-1",
+      tableSlug: "posts",
+      slug: "rel-noslash",
+      status: "published",
+      cells: {
+        coverImage: "relative-no-slash.jpg",
+        body: "Plain body.",
+      },
+    };
+    assert.equal(normalizePost(relativeNoSlash, baseUrl).coverImage, null);
   });
 });
 

@@ -24,13 +24,16 @@ export interface BlogPostContract {
 export const FORBIDDEN_BLOG_IMAGE_PATTERNS: readonly RegExp[] = [
   /^\/images\/book\//i,
   /^\/images\/scroll\//i,
-  /hostingersite\.com/i,
+  /^https?:\/\/(?:[^/]+\.)?ktg\.one(?:\/|$|\?)/i,
 ];
 
 export function isValidBlogCoverImage(url: string | null): boolean {
   if (url === null) return true;
-  if (typeof url !== "string" || !url.trim()) return false;
-  return !FORBIDDEN_BLOG_IMAGE_PATTERNS.some((pattern) => pattern.test(url));
+  if (typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (!(/^https?:\/\//i.test(trimmed) || /^\/(?!\/)/.test(trimmed))) return false;
+  return !FORBIDDEN_BLOG_IMAGE_PATTERNS.some((pattern) => pattern.test(trimmed));
 }
 
 export function validateBlogPostContract(post: BlogPostContract): { ok: boolean; errors: string[] } {
