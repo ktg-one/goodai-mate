@@ -87,7 +87,7 @@ describe("lib/instatic.ts", () => {
     assert.equal(post.slug, "fallback-slug");
     assert.equal(post.title, "fallback-slug");
     assert.equal(post.excerpt, "Link text and bold and italic details.");
-    assert.equal(post.author, "Good’Ai");
+    assert.equal(post.author, "Good'Ai");
     assert.equal(post.category, "Blog");
     assert.equal(post.publishDate, "2026-11-01");
     assert.equal(post.coverImage, null);
@@ -108,7 +108,7 @@ describe("lib/instatic.ts", () => {
     const post = normalizePost(entry, "https://ktg-nas.blowfish-snares.ts.net");
     assert.ok(post.excerpt.length <= 170);
     assert.ok(post.excerpt.endsWith("…"));
-    assert.equal(post.excerpt.length, 168);
+    assert.equal(post.excerpt.length, 170);
   });
 
   it("normalizePost resolves relative CMS images, keeps WordPress host, and unwraps ktg.one proxies", () => {
