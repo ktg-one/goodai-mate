@@ -5,7 +5,7 @@
  * platform WAF / Upstash for multi-region hard limits.
  */
 
-type Bucket = { timestamps: number[] };
+type Bucket = { timestamps: number[]; windowMs: number };
 
 const buckets = new Map<string, Bucket>();
 const MAX_KEYS = 5_000;
@@ -17,9 +17,9 @@ export type RateLimitResult = {
   retryAfterSec: number;
 };
 
-function sweepExpired(now: number, windowMs: number) {
-  const cutoff = now - windowMs;
+function sweepExpired(now: number) {
   for (const [key, bucket] of buckets) {
+    const cutoff = now - bucket.windowMs;
     // ⚡ Bolt: Prune expired timestamps in-place to avoid O(N) array allocations per bucket
     while (bucket.timestamps.length > 0 && bucket.timestamps[0] <= cutoff) {
       bucket.timestamps.shift();
@@ -47,7 +47,7 @@ export function rateLimit(
   opsSinceSweep += 1;
   if (opsSinceSweep >= 64) {
     opsSinceSweep = 0;
-    sweepExpired(now, windowMs);
+    sweepExpired(now);
   }
 
   const cutoff = now - windowMs;
@@ -65,7 +65,8 @@ export function rateLimit(
       bucket = undefined;
     }
   }
-  if (!bucket) bucket = { timestamps: [] };
+  if (!bucket) bucket = { timestamps: [], windowMs };
+  bucket.windowMs = windowMs;
 
   if (bucket.timestamps.length >= limit) {
     const oldest = bucket.timestamps[0] ?? now;
@@ -163,7 +164,7 @@ export function _resetRateLimitForTests(): void {
   opsSinceSweep = 0;
 }
 
-export function _forceSweepForTests(windowMs = 60_000): void {
-  sweepExpired(Date.now(), windowMs);
+export function _forceSweepForTests(): void {
+  sweepExpired(Date.now());
   enforceCap();
 }

@@ -28,6 +28,10 @@ const pages: SketchbookPage[] = [
 const READ_KEY = "goodai:book-read";
 const HOLD_MS = 2800; // time on the last page before the site rolls in
 const ROLL_MS = 1500; // Kevin's floor for motion: nothing faster than ~1.5 s
+// The book stays hidden (the Preloader shows through) until every page is decoded, and never before the
+// Preloader's own minimum run (Preloader.tsx, 2.2 s), then fades in. Kev: if it needs longer, let it.
+const MIN_LOADER_MS = 2200;
+const BOOK_FALLBACK_MS = 20000; // the frame never answered: show it anyway rather than trap the visitor
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 // read once per page load; the server always renders the book, the client may drop it
 let showBook: boolean | null = null;
@@ -51,10 +55,35 @@ export function PerthSketchbook() {
   const [phase, setPhase] = useState<"open" | "leaving" | "gone">("open");
   const [page, setPage] = useState({ i: 0, n: pages.length });
   const [finished, setFinished] = useState(false);
+  const [bookReady, setBookReady] = useState(false);
+  const [shown, setShown] = useState(false);
+  const shownRef = useRef(false);
 
   useEffect(() => {
-    if (show && !dialog.current?.open) dialog.current?.showModal();
+    if (show && !dialog.current?.open) {
+      dialog.current?.showModal();
+      // B1: the book frame must not take the first Tab. The Skip button is the
+      // first stop: Enter skips, and the dialog's own key handler still turns
+      // pages with arrows/space while it holds focus.
+      dialog.current?.querySelector<HTMLButtonElement>(".perth-sketchbook-skip")?.focus();
+    }
   }, [show]);
+
+  // reveal once the pages are decoded and the loader has had its minimum run; then start the intro riffle
+  useEffect(() => {
+    if (!show) return;
+    const reveal = () => {
+      if (shownRef.current) return;
+      shownRef.current = true;
+      setShown(true);
+      book.current?.intro();
+    };
+    const fallback = window.setTimeout(reveal, BOOK_FALLBACK_MS);
+    if (!bookReady) return () => window.clearTimeout(fallback);
+    const wait = Math.max(0, MIN_LOADER_MS - performance.now());
+    const t = window.setTimeout(reveal, wait);
+    return () => { window.clearTimeout(t); window.clearTimeout(fallback); };
+  }, [show, bookReady]);
 
   const close = useCallback(() => {
     if (closing.current) return;
@@ -82,6 +111,7 @@ export function PerthSketchbook() {
 
   // one page per wheel gesture: a turn locks until the wheel goes quiet (trackpad inertia) or the turn is done
   const onWheel = useCallback((dy: number) => {
+    if (!shownRef.current) return;
     const w = wheel.current, now = performance.now();
     window.clearTimeout(w.quiet);
     w.quiet = window.setTimeout(() => { w.locked = false; w.acc = 0; }, 220);
@@ -103,6 +133,7 @@ export function PerthSketchbook() {
       const dir = ["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key) ? "next" : ["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key) ? "prev" : null;
       if (!dir) return;
       e.preventDefault();
+      if (!shownRef.current) return;
       book.current?.turn(dir);
     };
     d.addEventListener("wheel", onWheelEvent, { passive: false });
@@ -114,7 +145,8 @@ export function PerthSketchbook() {
   return (
     <dialog
       ref={dialog}
-      className={`perth-sketchbook${phase === "leaving" ? " is-leaving" : ""}`}
+      className={`perth-sketchbook${shown ? "" : " is-waiting"}${phase === "leaving" ? " is-leaving" : ""}`}
+      data-book={bookReady ? "ready" : "loading"}
       aria-label="Perth sketchbook"
       onCancel={(e) => { e.preventDefault(); close(); }}
     >
@@ -122,7 +154,7 @@ export function PerthSketchbook() {
         {finished ? "Into the site" : "Skip to the site"}
       </button>
       <span className="perth-sketchbook-count" aria-hidden="true">{page.i + 1} / {page.n}</span>
-      <Sketchbook assetBaseUrl="/images/book/" pages={pages} land={0} title="Perth sketchbook" ref={book} gate onPage={onPage} onWheel={onWheel} />
+      <Sketchbook assetBaseUrl="/images/book/" pages={pages} land={0} title="Perth sketchbook" ref={book} gate onPage={onPage} onWheel={onWheel} onReady={() => setBookReady(true)} />
       <div className="perth-sketchbook-progress" aria-hidden="true"><span style={{ "--p": (page.i + 1) / page.n } as CSSProperties} /></div>
     </dialog>
   );

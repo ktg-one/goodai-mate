@@ -1,38 +1,33 @@
 ---
-updated: 2026-11-16
-by: claude-fable-5-2 (Claude Code, WSL)
+updated: 2026-12-01
+by: Codex
 surface: goodai-studio
 ---
 # STATE: goodai-studio
-Full rewrite on every update. Feature map: `state/WEBSITE-STATE.md`.
 
 ## Now
-goodai.au (Next 16.4.3, Vercel `goodai-mate`). The site now builds in WSL at `~/projects/sites/goodai-mate`. `main` equals `origin/main` (`ae3e4cf`). Work sits on local branch `chore/wsl-harness-align`, not pushed. On that branch: `bun run check` green (0 lint errors, 45 warnings, 55/55 tests) and `bun run build` green.
 
-## Shipped (branch only, not on `main`)
-- WSL install fixed: `node_modules` was a stale Next 15.5 tree; `bun install --frozen-lockfile` restored the locked versions.
-- Harness template v2 installed (adds only). `python3 scripts/harness_lint.py .` is clean.
-- `CLAUDE.md` is now the pointer `@AGENTS.md`; its guidance moved verbatim to `docs/AGENT-GUIDE.md`; `AGENTS.md` gained a Production section.
-- ESLint ignores `public/BRAND-CANON-JULY2026/**` (source of the only 2 lint errors); eight arbitrary Tailwind classes swapped for exact equivalents (warnings 62 to 45).
+`origin/main` contains PR #342, which uses the existing ElevenLabs agent for Goodie text and voice. Written enquiries use the existing `/contact` intake form.
 
-## Open (max 5)
-- Review and merge `chore/wsl-harness-align` | Kev's call, `main` is production
-- Harness files are untracked (`agents/`, `tasks/`, `templates/`, `memory/`, `_outbox/`, harness `scripts/*.py`, `.claude/`, `.agents/skills/*`) | gitignore vs commit
-- Untracked `public/BRAND-CANON-JULY2026/`, `public/assets/`, `public/_merge-shots/`, `archive/`, `.planning/tmp-*` | keep, ignore or delete
-- Optional: one-field newsletter input on `/blog` posting to `/api/contact`
-- Blog cover images: upload in Instatic
+## UX review
 
-## Blocked
-None.
+The workflow demo scenario buttons now expose their selected state to screen readers and show an explicit keyboard focus outline. This remains a small, reviewable change on `palette/scenario-choice-accessibility`.
 
-## Decisions
-- `schemas/site-contracts.ts` and `tests/site-contracts.test.ts` guard nav labels, blog imagery, `/admin-engine` copy and chat reliability.
-- Blog images come only from Instatic (`coverImage`), never homepage sketches.
-- Free workers execute from cards in `_outbox/<task>/`; a different CLI checks. Log: `_outbox/delegation-log.md`.
+Verification: 140 tests pass, lint has 0 errors and 53 existing warnings, and the production build passes. Live voice and enquiry delivery were not exercised.
+The follow-up passes 140 tests and the production build. It is pending merge and deployment. Live voice and enquiry delivery were not exercised.
 
-## Next action
-Kev reviews the branch diff, then decides merge and the gitignore question.
+## Five-question contact form
 
-## Questions for Kev
-- Commit the harness files into this repo, or gitignore them?
-- Is `public/BRAND-CANON-JULY2026/` meant to ship with the site? It is in `public/`, so a commit would publish it.
+Local branch `fix/goodie-panel-motion` keeps Goodie’s face as the button and gives the launcher and quick actions panel a slow spring on opening and closing. Reduced motion makes the disclosure instant. Closed actions are inert, and keyboard dismissal returns focus to Goodie.
+
+## Service reveal review
+
+Branch `fix/service-reveal-review` addresses the review of PR #344. Reveals wait for the preloader exit and trigger at 85% of viewport height on initial load and after resize. The service aside observes its own position. Service controls stay inert during entrances, missing observers fail open, and late hydration preserves visible content. Service scroll transitions take at least 1.5s. The carousel ledger includes the `/lab` route.
+
+The build, motion lint and 140 tests pass, and ESLint reports zero errors. Production Chrome checks covered desktop and mobile, reduced motion, disabled JavaScript, late hydration and observer failure.
+Branch `fix/contact-form-other` gives question headings space above their buttons and adds a typed Other answer to each question. Drafts survive going back, changing the first answer clears dependent answers, and the review and enquiry note include typed responses. The cost step accepts typed and preset answers together.
+
+The contact card no longer includes the promotional footer strip.
+The Other field is required when a question has no preset options.
+
+The build and 142 tests pass, and lint reports zero errors. Chrome checks passed at 320, 390, and 1440 pixels, including keyboard navigation, draft retention, and an intercepted enquiry request.

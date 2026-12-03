@@ -156,7 +156,7 @@ export default async function BlogIndexPage() {
           <div className="blog-grid">
             {rest.map((post) => (
               <Link href={`/blog/${post.slug}`} key={post.id} className="blog-card">
-                <div>
+                <div className="flex flex-1 flex-col">
                   {post.coverImage && (
                     <div className="blog-card-art">
                       <span className="blog-card-sun" aria-hidden="true" />
@@ -200,10 +200,10 @@ export default async function BlogIndexPage() {
         <p>
           When we find a better way to handle calls, quotes, or Sunday-night paperwork, we send a short email. No waffle, no spam.
         </p>
-        <a className="button" href={SURVEY_URL}>
+        <Link className="button" href={SURVEY_URL}>
           Subscribe to newsletter
           <ArrowUpRight size={17} />
-        </a>
+        </Link>
       </aside>
     </article>
   );

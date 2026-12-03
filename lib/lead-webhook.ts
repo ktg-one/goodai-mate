@@ -5,7 +5,7 @@ export type ContactLead = {
   email: string;
   phone: string;
   message: string;
-  source: "contact";
+  source: "contact" | "chat";
   submittedAt: string;
 };
 

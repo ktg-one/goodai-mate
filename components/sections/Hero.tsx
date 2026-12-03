@@ -10,7 +10,31 @@ import { SURVEY_URL } from "@/lib/links";
 import { HeroStudy } from "@/components/studio/HeroStudy";
 import { Magnetic } from "@/components/ui/MagneticButton";
 
+// three.js is heavy and browser-only, so the brand shapes load after the hero copy.
+
 gsap.registerPlugin(ScrollTrigger);
+
+// Wait for the preloader (html[data-loading]) and the sketchbook <dialog> to be gone, then run once.
+function whenIntroDone(run: () => void): () => void {
+  const root = document.documentElement;
+  let cancelled = false;
+  let timer = 0;
+  const observer = new MutationObserver(() => check());
+  const ready = () => root.dataset.loading !== "true" && !document.querySelector("dialog[open]");
+  const stop = () => {
+    observer.disconnect();
+    document.removeEventListener("close", check, true);
+  };
+  function check() {
+    if (cancelled || timer || !ready()) return;
+    stop();
+    timer = window.setTimeout(() => { if (!cancelled) run(); }, 200);
+  }
+  observer.observe(root, { attributes: true, attributeFilter: ["data-loading"] });
+  document.addEventListener("close", check, true); // dialog "close" does not bubble
+  check();
+  return () => { cancelled = true; window.clearTimeout(timer); stop(); };
+}
 
 export function Hero() {
   const heroRef = useRef<HTMLElement>(null);
@@ -22,6 +46,23 @@ export function Hero() {
 
     const media = gsap.matchMedia();
     const ctx = gsap.context(() => {
+      // Mobile (<= 760px): the desktop pin does not run, so draw the spiral once, after the intro.
+      // Handbook: 01-scroll-based/svg-line-draw. Hero words stay static. Reduced motion: no match, finished spiral.
+      media.add("(max-width: 760px) and (prefers-reduced-motion: no-preference)", () => {
+        const line = scope.querySelector<SVGPathElement>(".hero-study-line");
+        if (!line) return;
+        const len = line.getTotalLength();
+        let tween: gsap.core.Tween | undefined;
+        gsap.set(line, { strokeDasharray: len, strokeDashoffset: len });
+        const cancel = whenIntroDone(() => {
+          tween = gsap.to(line, { strokeDashoffset: 0, duration: 3, ease: "power3.out" });
+        });
+        return () => {
+          cancel();
+          tween?.kill();
+          gsap.set(line, { clearProps: "strokeDasharray,strokeDashoffset" });
+        };
+      });
       media.add("(min-width: 761px) and (prefers-reduced-motion: no-preference)", () => {
         const handnote = scope.querySelector<HTMLElement>(".hero-handnote");
         const study = scope.querySelector<HTMLElement>(".hero-study");
@@ -66,6 +107,9 @@ export function Hero() {
         });
 
         // 6. animations movement duration
+        // Brand shapes are NOT on this timeline. They own a pin+scrub with
+        // end: "max", so the canvas stays put until the page cannot scroll.
+
         // Act 1: Plant unfurls on the right
         if (branch) {
           master.fromTo(
@@ -112,7 +156,11 @@ export function Hero() {
       });
     }, scope);
 
-    return () => ctx.revert();
+    // media was created outside ctx, so ctx.revert() alone leaves its media-query registrations (and later matches) alive.
+    return () => {
+      media.revert();
+      ctx.revert();
+    };
   }, []);
 
   return (
@@ -124,8 +172,8 @@ export function Hero() {
           <em>More life.</em>
         </h1>
         <p className="hero-description">
-          Knock off early. We take the admin off your hands: phone answering, quoting, follow-ups.
-          <br className="desktop-break" /> Go see the kids.
+          G&apos;day. Tell us what you need sorted: phone answering, quoting, follow-ups.
+          <br className="desktop-break" /> We take the admin. Go see the kids.
         </p>
         <Magnetic strength={0.35}>
           <Link href={SURVEY_URL} className="button hero-button">

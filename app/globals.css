@@ -7,6 +7,16 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* Two clipped decorations (`.approach-mandala`, `.contact-branch`) rounded
+   their `overflow: hidden` sections by a few pixels and left `/` with a 9px
+   horizontal scroll. `clip` kills the leak without turning html/body into
+   scroll containers, so the vertical scroller, the ScrollStory pins and
+   Lenis all keep working. */
+html,
+body {
+  overflow-x: clip;
+}
+
 html[data-loading="true"],
 html[data-loading="true"] body {
   overflow: hidden;
@@ -26,6 +36,16 @@ html[data-loading="true"] .hero-figure {
   opacity: 0;
   transition: none;
 }
+
+/* If JS never removes the loader (blocked, failed chunk, hydration error), it hides itself. */
+[data-preloader] { animation: preloader-failsafe 0.4s ease-out 22s forwards; }
+/* Preloader logo + progress line: CSS, so they run from the first paint without JS. */
+.preloader-mark { animation: preloader-mark-in 1s cubic-bezier(.22, 1, .36, 1) both; }
+.preloader-line { transform: scaleX(1); animation: preloader-line 2.2s cubic-bezier(.76, 0, .24, 1) both; }
+@keyframes preloader-mark-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes preloader-line { 0% { transform: scaleX(0); } 75% { transform: scaleX(.72); } 100% { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .preloader-mark, .preloader-line { animation: none; } }
+@keyframes preloader-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-copy,
@@ -94,6 +114,8 @@ html[data-loading="true"] .hero-figure {
   --color-brand-surface: var(--white);
   --color-card: var(--white);
   --color-card-foreground: var(--ink);
+  --color-popover: var(--white);
+  --color-popover-foreground: var(--ink);
   --color-primary: var(--ink);
   --color-primary-foreground: var(--paper);
   --color-secondary: var(--wash);
@@ -116,6 +138,7 @@ html[data-loading="true"] .hero-figure {
 html {
   scroll-padding-top: 105px;
   scrollbar-color: var(--muted) var(--paper);
+  accent-color: var(--rust);
 }
 html.lenis, html.lenis body {
   height: auto;
@@ -225,13 +248,27 @@ em {
 }
 .skip-link:focus {
   top: 12px;
+  outline-color: var(--paper);
+  box-shadow: 0 0 0 5px var(--ink);
 }
 .site-header {
+  /* rust on ink is 1.9:1; this lighter rust is 4.6:1 for hover, focus and the wordmark marks */
+  --header-accent: color-mix(in srgb, var(--rust) 50%, var(--paper));
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--paper);
+  border-bottom: 1px solid color-mix(in srgb, var(--paper) 12%, var(--ink));
+}
+.site-header :focus-visible {
+  outline-color: var(--header-accent);
+}
+.site-header .header-cta:focus-visible {
+  outline-color: var(--paper);
+}
+.site-header .brand-apostrophe,.site-header .brand-period {
+  color: var(--header-accent);
 }
 .header-inner {
   height: 100px;
@@ -271,7 +308,10 @@ em {
   gap: 4px;
   min-height: 44px;
 }
-.desktop-nav a:hover,.desktop-nav a:focus-visible,.text-link:hover,
+.desktop-nav a:hover,.desktop-nav a:focus-visible {
+  color: var(--header-accent);
+}
+.text-link:hover,
 .text-link:focus-visible {
   color: var(--rust);
 }
@@ -361,6 +401,8 @@ em {
 .hero {
   position: relative;
   isolation: isolate;
+  z-index: 1;
+  background: transparent;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -407,6 +449,54 @@ em {
   -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 55%, transparent 78%);
   mask-image: radial-gradient(circle at 50% 50%, #000 55%, transparent 78%);
 }
+/* Floating brand shapes (components/studio/FloatingShapes.tsx): one fixed canvas behind the page copy
+   (z-index -1: above the body's paper, under everything in flow). Shapes sit on [data-float-shape] anchors. */
+.floating-shapes {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.floating-shapes[data-ready="true"] { opacity: 1; }
+.floating-shapes canvas { display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .floating-shapes { transition: none; } }
+/* Plant shadows on the wall (lazy Sunday afternoon): the leafy branch drawing as a soft, warm, blurred
+   shadow from the top corners. Still, until a breeze passes: FloatingShapes.tsx sets --breeze-a/-b. */
+.plant-shadow {
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  aspect-ratio: 355 / 1077;
+  background: #4a3420;
+  -webkit-mask: url(/images/drawings/branch.svg) center / contain no-repeat;
+  mask: url(/images/drawings/branch.svg) center / contain no-repeat;
+  filter: blur(18px);
+  opacity: .12;
+  mix-blend-mode: multiply;
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+.plant-shadow-a { top: -10vh; right: 4vw; height: 105vh; transform: rotate(calc(-32deg + var(--breeze-a, 0) * 1.6deg)); }
+.plant-shadow-b { top: 18vh; left: -4vw; height: 78vh; transform: rotate(calc(24deg + var(--breeze-b, 0) * 1.6deg)) scaleX(-1); opacity: .09; }
+@media (max-width: 760px) { .plant-shadow-b { display: none; } .plant-shadow-a { height: 70vh; right: -12vw; } }
+/* Anchors are invisible boxes; the canvas draws the shape on them. Size = height. */
+[data-float-shape] { position: absolute; display: block; aspect-ratio: 1; pointer-events: none; }
+/* Shape anchors (components/studio/ShapeAnchors.tsx): document-relative, in vh/vw. Starter layout. */
+.shape-anchor-1 { top: 14vh; right: -4vw; height: 32vh; }
+.shape-anchor-2 { top: 104vh; left: -5vw; height: 13vh; }
+.shape-anchor-3 { top: 128vh; right: -3vw; height: 22vh; }
+.shape-anchor-4 { top: 196vh; left: -6vw; height: 26vh; }
+.shape-anchor-5 { top: 262vh; right: 2vw; height: 10vh; }
+.shape-anchor-6 { top: 330vh; left: 1vw; height: 9vh; }
+.shape-anchor-7 { top: 402vh; right: -2vw; height: 18vh; }
+.shape-anchor-8 { top: 478vh; left: -5vw; height: 22vh; }
+.shape-anchor-9 { top: 560vh; right: -5vw; height: 24vh; }
+.shape-anchor-10 { top: 640vh; left: 2vw; height: 9vh; }
+.shape-anchor-11 { top: 726vh; right: -1vw; height: 17vh; }
+.shape-anchor-12 { top: 812vh; left: 0vw; height: 12vh; }
+@media (max-width: 760px) { .shape-anchor { transform: scale(.6); } .shape-anchor-alt { display: none; } }
 .hero-study-guides { stroke: currentColor; stroke-width: .7; opacity: .32; }
 .hero-study-line { stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; opacity: .55; }
 .hero-study-notes { fill: currentColor; opacity: .5; font-family: var(--font-studio-serif), serif; font-style: italic; font-size: 17px; }
@@ -419,8 +509,12 @@ em {
    every screen size. Content remains in normal flow; this creates no pinning. */
 .home-page {
   min-height: 10000px;
+  /* Decorative art runs past the right edge; clip it without making a scroll container (audit B2). */
+  overflow-x: clip;
 }
 .hero-copy {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -590,19 +684,25 @@ em {
   justify-content: center;
 }
 .service-list {
-  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 14px;
 }
 .service-row {
   display: grid;
   grid-template-columns: 86px 1fr 160px 45px;
   align-items: center;
   gap: 20px;
-  border-bottom: 1px solid var(--line);
-  padding: 29px 8px;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgb(60 60 40 / .06), 0 8px 24px -12px rgb(60 60 40 / .14);
+  padding: 29px 28px;
   min-height: 133px;
+  transition: background-color .2s, box-shadow .2s;
 }
 .service-row:hover {
   background: var(--wash);
+  box-shadow: 0 2px 4px rgb(60 60 40 / .08), 0 16px 32px -14px rgb(60 60 40 / .22);
 }
 .service-symbol {
   width: 62px;
@@ -963,11 +1063,21 @@ em {
 .faq h2 {
   font-size: 46px;
 }
-.faq details {
-  border-bottom: 1px solid var(--line);
+.faq>div {
+  display: grid;
+  gap: 14px;
+  align-content: start;
 }
-.faq details:first-child {
-  border-top: 1px solid var(--line);
+.faq details {
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgb(60 60 40 / .06), 0 8px 24px -12px rgb(60 60 40 / .14);
+  padding-inline: 28px;
+  transition: background-color .2s;
+}
+.faq details[open] {
+  background: var(--wash);
 }
 .faq summary {
   display: flex;
@@ -998,6 +1108,7 @@ em {
 }
 .contact-section {
   position: relative;
+  z-index: 1;
   overflow: hidden;
   background: var(--sage);
   padding-block: 85px 93px;
@@ -1060,6 +1171,9 @@ em {
   transform: rotate(-5deg);
 }
 .site-footer {
+  position: relative;
+  z-index: 1;
+  background: var(--paper);
   padding-top: 48px;
 }
 .footer-top {
@@ -1180,8 +1294,8 @@ em {
   margin-top: 25px;
 }
 .detail-inclusions li {
+  position: relative;
   padding: 17px 0;
-  border-bottom: 1px solid var(--line);
   display: flex;
   gap: 14px;
   font-size: 15px;
@@ -1190,7 +1304,7 @@ em {
   color: var(--rust);
 }
 .price-detail {
-  border-top: 1px solid var(--line);
+  position: relative;
   margin-top: 60px;
   padding-top: 30px;
   max-width: 800px;
@@ -1602,7 +1716,7 @@ em {
   .service-row {
     grid-template-columns: 46px 1fr 36px;
     gap: 13px;
-    padding: 23px 0;
+    padding: 23px 18px;
     min-height: 133px;
   }
   .service-symbol {
@@ -1730,6 +1844,9 @@ em {
   .faq summary {
     font-size: 13px;
     padding-block: 24px;
+  }
+  .faq details {
+    padding-inline: 18px;
   }
   .faq details p {
     font-size: 13px;
@@ -2328,19 +2445,27 @@ em {
 .suss-textarea {
   width: 100%;
   padding: 14px 18px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
   background: var(--paper);
   color: var(--ink);
   font-family: inherit;
   font-size: 14px;
   line-height: 1.6;
   resize: vertical;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
 }
-.suss-textarea:focus {
-  outline: 2px solid var(--rust);
-  outline-offset: 2px;
+.suss-textarea:focus,
+.suss-input:focus {
+  outline: none;
+  border-color: var(--rust);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rust) 20%, transparent);
   background: var(--white);
+}
+.suss-textarea:disabled,
+.suss-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .suss-contact-row {
   display: flex;
@@ -2351,31 +2476,100 @@ em {
   flex: 1;
   min-height: 46px;
   padding: 11px 18px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
   background: var(--paper);
   color: var(--ink);
   font-family: inherit;
   font-size: 15px;
-}
-.suss-input:focus {
-  outline: 2px solid var(--rust);
-  outline-offset: 2px;
-  background: var(--white);
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
 }
 .suss-submit {
   flex-shrink: 0;
 }
-.suss-trust {
+/* Suss the Fuss interview: one question at a time (components/studio/SussTheFussCard.tsx). */
+.suss-progress {
   display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-  font-weight: 500;
 }
+.suss-progress progress {
+  flex: 1;
+  max-width: 260px;
+  height: 6px;
+  accent-color: var(--rust);
+}
+.suss-question {
+  min-width: 0;
+}
+.suss-question-title {
+  padding: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+.suss-question-title:focus:not(:focus-visible) {
+  outline: none;
+}
+.suss-question .suss-chip {
+  padding: 12px 20px;
+  font-size: 15px;
+  text-align: left;
+}
+.suss-other {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.suss-other .suss-input {
+  min-width: 0;
+  font-size: 16px;
+}
+.suss-knot {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 16px 20px;
+  list-style: none;
+  background: var(--wash);
+  border-left: 3px solid var(--rust);
+  border-radius: 6px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.suss-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 4px;
+}
+.suss-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.suss-next {
+  margin-left: auto;
+}
+.suss-next:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .suss-success {
   padding-block: 40px;
   text-align: center;
@@ -2443,10 +2637,14 @@ em {
 .perth-sketchbook::backdrop { background: transparent; }
 html:has(.perth-sketchbook[open]) { overflow: hidden; }
 /* the site rolls in from under the book: ~1.5 s, never faster (Kevin) */
+/* Waits invisible (the Preloader shows through) until the book's pages are decoded, then fades in. */
+.perth-sketchbook { transition: opacity 1.2s cubic-bezier(.16, 1, .3, 1); }
+.perth-sketchbook.is-waiting { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .perth-sketchbook { transition: none; } }
 .perth-sketchbook.is-leaving { transform: translateY(-100%); transition: transform 1.5s cubic-bezier(.76, 0, .24, 1); }
-.perth-sketchbook-skip { position: absolute; top: 16px; right: 16px; z-index: 2; min-height: 44px; padding: 0 18px; border: 1px solid rgba(51, 59, 50, .22); border-radius: 999px; background: rgba(236, 231, 220, .86); color: var(--ink); font: 600 13px/1 var(--font-sans, Manrope, sans-serif); cursor: pointer; transition: background-color .25s ease, color .25s ease; }
-.perth-sketchbook-skip:hover, .perth-sketchbook-skip:focus-visible { background: var(--rust); border-color: var(--rust); color: #fcfaf4; }
-.perth-sketchbook-skip:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.perth-sketchbook-skip { position: absolute; top: 16px; right: 16px; z-index: 2; min-height: 44px; padding: 0 18px; border: 1px solid var(--brand-ink); border-radius: 999px; background: var(--brand-paper); color: var(--brand-ink); font: 600 13px/1 var(--font-sans, Manrope, sans-serif); cursor: pointer; transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+.perth-sketchbook-skip:hover, .perth-sketchbook-skip:focus-visible { background: var(--brand-coral); border-color: var(--brand-coral); color: var(--brand-paper); }
+.perth-sketchbook-skip:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 3px; }
 .perth-sketchbook-count { position: absolute; top: 30px; left: 22px; z-index: 2; font-size: 11px; letter-spacing: .14em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .perth-sketchbook-progress { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 3px; background: rgba(51, 59, 50, .12); }
 .perth-sketchbook-progress span { display: block; height: 100%; background: var(--rust); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform .6s ease; }
@@ -2950,6 +3148,16 @@ a.stack-card:focus-visible {
   font-weight: 800;
   color: var(--blog-coral);
 }
+@media (prefers-reduced-motion: reduce) {
+  .blog-card,
+  .blog-featured-card {
+    transition: none;
+  }
+  .blog-card:hover,
+  .blog-featured-card:hover {
+    transform: none;
+  }
+}
 .blog-empty {
   padding: 36px;
   border: 1px solid var(--line);
@@ -3148,5 +3356,336 @@ a.stack-card:focus-visible {
   }
   .blog-article-art {
     justify-self: start;
+  }
+}
+
+
+
+
+/* ---- Home motion (components/studio/HomeMotion.tsx, mobile drawer in Shell.tsx) ----
+   Server HTML is the finished state. JS sets data-reveal="armed" (hidden start, no transition) then "in"
+   (slow transition to the finished state). Reduced motion: JS never arms; nothing below moves. */
+.spark-turn {
+  animation: sparkTurn 60s linear infinite;
+}
+[data-reveal="armed"] .word {
+  opacity: 0;
+  transform: translateY(0.5em);
+}
+.word {
+  display: inline-block;
+}
+[data-reveal="in"] .word {
+  transition: opacity 1.3s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 0.16s),
+    transform 1.3s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 0.16s);
+}
+[data-reveal="armed"] .small-spark {
+  opacity: 0;
+}
+[data-reveal="in"] .small-spark {
+  transition: opacity 1.4s ease-out 0.6s;
+}
+
+/* FAQ (shadcn Accordion) entrance stagger + brand theming. Plain CSS here beats the utility classes
+   inside the component (they sit in a cascade layer; this file is unlayered). */
+[data-reveal="armed"] [data-slot="accordion-item"] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+[data-reveal="in"] [data-slot="accordion-item"] {
+  transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 0.18s),
+    transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 0.18s), background-color 0.3s;
+}
+.faq-list {
+  display: grid;
+  gap: 14px;
+}
+.faq .faq-list [data-slot="accordion-item"] {
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgb(60 60 40 / 0.06), 0 8px 24px -12px rgb(60 60 40 / 0.14);
+  padding-inline: 28px;
+}
+.faq .faq-list [data-slot="accordion-item"][data-state="open"] {
+  background: var(--wash);
+}
+.faq .faq-list [data-slot="accordion-item"] h3 {
+  margin: 0;
+  font: inherit;
+  letter-spacing: normal;
+  line-height: normal;
+}
+.faq [data-slot="accordion-trigger"] {
+  width: 100%;
+  align-items: center;
+  gap: 22px;
+  padding-block: 25px;
+  border-radius: 1rem;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.faq [data-slot="accordion-trigger"]:hover {
+  color: var(--rust);
+  text-decoration: none;
+}
+.faq [data-slot="accordion-trigger"] > svg {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+  transition-duration: 0.7s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.faq [data-slot="accordion-content"] {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.85;
+}
+.faq [data-slot="accordion-content"] > div {
+  padding-bottom: 25px;
+  max-width: 65ch;
+}
+/* forceMount keeps closed answers in the HTML; Radix marks them [hidden], so show the box and collapse it.
+   Collapsing waits for FaqList to set data-faq="armed" after mount: with no JS every answer stays readable. */
+.faq [data-slot="accordion-content"] {
+  display: block;
+}
+.faq-list[data-faq="armed"] [data-slot="accordion-content"][data-state="closed"] {
+  height: 0;
+  visibility: hidden;
+  animation: accordion-up 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: visibility 0s 0.6s;
+}
+.faq [data-slot="accordion-content"][data-state="open"] {
+  animation: accordion-down 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Contact: headline slides up from behind its line, branch draws up the page */
+.rise-mask {
+  display: block;
+  overflow: hidden;
+  padding: 0 0.06em 0.14em;
+  margin-bottom: -0.14em;
+}
+.rise {
+  display: block;
+}
+[data-reveal="armed"] .rise {
+  transform: translateY(115%);
+}
+[data-reveal="in"] .rise {
+  transition: transform 1.3s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 0.2s);
+}
+.branch-draw {
+  stroke: #fff;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+[data-reveal="armed"] .branch-draw {
+  stroke-dashoffset: 1;
+}
+[data-reveal="in"] .branch-draw {
+  transition: stroke-dashoffset 3s cubic-bezier(0.45, 0.05, 0.2, 1) 0.2s;
+}
+
+/* ---- Reveal (components/studio/Reveal.tsx): service detail pages ----
+   Rules (Kevin): seen movement >= 1s; trigger lines in vh (Reveal.tsx rootMargin -15%).
+   Divider lines are pseudo-elements so they can draw left to right with scaleX (GPU, no layout). */
+.detail-inclusions li::after,
+.price-detail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+  transform-origin: left center;
+}
+.detail-inclusions li::after {
+  bottom: 0;
+}
+.price-detail::before {
+  top: 0;
+}
+.detail-inclusions li svg {
+  flex: none;
+}
+.detail-inclusions li svg path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .back-link svg {
+    transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .back-link:hover svg {
+    transform: translateX(-5px);
+  }
+
+  /* Delays: one sequence per block. */
+  [data-reveal-on] { --reveal-ease: cubic-bezier(0.16, 1, 0.3, 1); }
+  .detail-hero .detail-lead { --d: 0.35s; }
+  .detail-hero .detail-body { --d: 0.5s; }
+  .detail-hero .detail-body + .detail-body { --d: 0.62s; }
+  .detail-hero .rise { --d: 0.1s; }
+  .detail-inclusions li:nth-child(1) { --d: 0.15s; }
+  .detail-inclusions li:nth-child(2) { --d: 0.3s; }
+  .detail-inclusions li:nth-child(3) { --d: 0.45s; }
+  .detail-inclusions li:nth-child(4) { --d: 0.6s; }
+  .detail-inclusions li:nth-child(5) { --d: 0.75s; }
+  .detail-inclusions li:nth-child(6) { --d: 0.9s; }
+  .price-detail p { --d: 0.3s; }
+  .price-detail p + p { --d: 0.45s; }
+  .price-detail h2 { --d: 0.15s; }
+
+  /* Hidden start. Scripting-gated, so with no JS every word stays visible. */
+  @media (scripting: enabled) {
+    [data-reveal-on] { --reveal-failsafe-started: 0; }
+    [data-reveal-on]:not([data-reveal]) {
+      animation: reveal-failsafe-clock 1ms step-start 6s forwards;
+    }
+
+    .detail-hero:not([data-reveal="in"], [data-reveal="shown"]) > .back-link {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(-16px);
+    }
+    .detail-hero:not([data-reveal="in"], [data-reveal="shown"]) .rise {
+      transform: translateY(115%);
+    }
+    .detail-hero:not([data-reveal="in"], [data-reveal="shown"]) :is(.detail-lead, .detail-body) {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    [data-reveal-on].detail-aside:not([data-reveal="in"], [data-reveal="shown"]) {
+      opacity: 0;
+      transform: translateY(40px) scale(0.97);
+    }
+    [data-reveal-on].detail-aside:not([data-reveal="in"], [data-reveal="shown"]) :is(a, button) {
+      visibility: hidden;
+    }
+    .detail-inclusions:not([data-reveal="in"], [data-reveal="shown"]) :is(h2, li) {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    .detail-inclusions:not([data-reveal="in"], [data-reveal="shown"]) li::after,
+    .price-detail:not([data-reveal="in"], [data-reveal="shown"])::before {
+      transform: scaleX(0);
+    }
+    .detail-inclusions:not([data-reveal="in"], [data-reveal="shown"]) li svg path {
+      stroke-dashoffset: 24;
+    }
+    .price-detail:not([data-reveal="in"], [data-reveal="shown"]) :is(h2, p) {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    /* Failsafe: if the page never hydrates (no data-reveal at all), show everything after 6s. */
+    .detail-hero:not([data-reveal]) :is(.rise, .detail-lead, .detail-body),
+    .detail-inclusions:not([data-reveal]) :is(h2, li, svg path),
+    .detail-inclusions:not([data-reveal]) li::after,
+    .price-detail:not([data-reveal]) :is(h2, p),
+    .price-detail:not([data-reveal])::before {
+      animation: reveal-failsafe 1.2s ease-out 6s forwards;
+    }
+    .detail-hero:not([data-reveal]) > .back-link {
+      animation: reveal-failsafe 1.2s ease-out 6s forwards,
+        reveal-controls-failsafe 1.2s step-end 6s forwards;
+    }
+    [data-reveal-on].detail-aside:not([data-reveal]) {
+      animation: reveal-failsafe-clock 1ms step-start 6s forwards,
+        reveal-failsafe 1.2s ease-out 6s forwards;
+    }
+    [data-reveal-on].detail-aside:not([data-reveal]) :is(a, button) {
+      animation: reveal-controls-failsafe 1.2s step-end 6s forwards;
+    }
+  }
+
+  /* In: slow transitions to the finished (server) state. */
+  [data-reveal="in"].detail-hero > .back-link {
+    transition: opacity 1.5s var(--reveal-ease), transform 1.5s var(--reveal-ease);
+  }
+  [data-reveal="in"].detail-hero .rise {
+    transition: transform 1.5s var(--reveal-ease) var(--d, 0s);
+  }
+  [data-reveal="in"].detail-hero :is(.detail-lead, .detail-body) {
+    transition: opacity 1.5s var(--reveal-ease) var(--d, 0s), transform 1.5s var(--reveal-ease) var(--d, 0s);
+  }
+  [data-reveal="in"].detail-aside {
+    transition: opacity 1.5s var(--reveal-ease), transform 1.5s var(--reveal-ease);
+  }
+  [data-reveal="in"].detail-inclusions :is(h2, li) {
+    transition: opacity 1.5s var(--reveal-ease) var(--d, 0s), transform 1.5s var(--reveal-ease) var(--d, 0s);
+  }
+  [data-reveal="in"].detail-inclusions li::after {
+    transition: transform 1.5s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0s) + 0.1s);
+  }
+  [data-reveal="in"].detail-inclusions li svg path {
+    transition: stroke-dashoffset 1.5s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0s) + 0.45s);
+  }
+  [data-reveal="in"].price-detail::before {
+    transition: transform 1.8s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  [data-reveal="in"].price-detail :is(h2, p) {
+    transition: opacity 1.5s var(--reveal-ease) var(--d, 0s), transform 1.5s var(--reveal-ease) var(--d, 0s);
+  }
+}
+@keyframes reveal-failsafe {
+  to {
+    opacity: 1;
+    transform: none;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes reveal-failsafe-clock {
+  to { --reveal-failsafe-started: 1; }
+}
+@keyframes reveal-controls-failsafe {
+  to { visibility: visible; }
+}
+
+/* Mobile menu: shadcn Sheet themed to the brand, slow soft slide */
+[data-slot="sheet-overlay"] {
+  background: rgb(47 58 51 / 0.32);
+  --tw-animation-duration: 0.5s;
+}
+[data-slot="sheet-content"] {
+  background: var(--paper);
+  color: var(--ink);
+  border-left: 1px solid var(--line);
+  overflow-y: auto; /* a short landscape phone can be shorter than the link list */
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-slot="sheet-content"] .mobile-nav {
+  padding: 72px 24px 24px;
+}
+[data-slot="sheet-content"] .mobile-nav a {
+  font-size: 18px;
+  font-weight: 500;
+}
+@media (min-width: 761px) {
+  [data-slot="sheet-content"],
+  [data-slot="sheet-overlay"] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spark-turn {
+    animation: none;
+  }
+  [data-reveal] * {
+    transition: none !important;
+  }
+  .faq [data-slot="accordion-content"],
+  [data-slot="sheet-content"],
+  [data-slot="sheet-overlay"] {
+    animation: none !important;
+    transition: none !important;
   }
 }

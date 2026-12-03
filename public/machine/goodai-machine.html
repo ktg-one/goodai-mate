@@ -6,18 +6,18 @@
 <title>The admin engine · Good'Ai</title>
 <meta name="description" content="An illustrative machine: an enquiry goes in one end, a paid job comes out the other. Built with the Machine Skill for Claude.">
 <style>
-@font-face { font-family:'Fraunces'; font-style:normal; font-weight:100 900; font-display:swap; src:url('/fonts/Fraunces/Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype') }
-@font-face { font-family:'Fraunces'; font-style:italic; font-weight:100 900; font-display:swap; src:url('/fonts/Fraunces/Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype') }
-@font-face { font-family:'Manrope'; font-weight:400; font-display:swap; src:url('/fonts/Manrope/Manrope-Regular.ttf') format('truetype') }
-@font-face { font-family:'Manrope'; font-weight:500; font-display:swap; src:url('/fonts/Manrope/Manrope-Medium.ttf') format('truetype') }
-@font-face { font-family:'Manrope'; font-weight:600; font-display:swap; src:url('/fonts/Manrope/Manrope-SemiBold.ttf') format('truetype') }
-@font-face { font-family:'Manrope'; font-weight:700; font-display:swap; src:url('/fonts/Manrope/Manrope-Bold.ttf') format('truetype') }
+@font-face { font-family:'Fraunces'; font-style:normal; font-weight:100 900; font-display:swap; src:url('/fonts/Fraunces/Fraunces-VariableFont_SOFT,WONK,opsz,wght.woff2') format('woff2'), url('/fonts/Fraunces/Fraunces-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype') }
+@font-face { font-family:'Fraunces'; font-style:italic; font-weight:100 900; font-display:swap; src:url('/fonts/Fraunces/Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.woff2') format('woff2'), url('/fonts/Fraunces/Fraunces-Italic-VariableFont_SOFT,WONK,opsz,wght.ttf') format('truetype') }
+@font-face { font-family:'Manrope'; font-weight:400; font-display:swap; src:url('/fonts/Manrope/Manrope-Regular.woff2') format('woff2'), url('/fonts/Manrope/Manrope-Regular.ttf') format('truetype') }
+@font-face { font-family:'Manrope'; font-weight:500; font-display:swap; src:url('/fonts/Manrope/Manrope-Medium.woff2') format('woff2'), url('/fonts/Manrope/Manrope-Medium.ttf') format('truetype') }
+@font-face { font-family:'Manrope'; font-weight:600; font-display:swap; src:url('/fonts/Manrope/Manrope-SemiBold.woff2') format('woff2'), url('/fonts/Manrope/Manrope-SemiBold.ttf') format('truetype') }
+@font-face { font-family:'Manrope'; font-weight:700; font-display:swap; src:url('/fonts/Manrope/Manrope-Bold.woff2') format('woff2'), url('/fonts/Manrope/Manrope-Bold.ttf') format('truetype') }
 html, body { background:#eceee4 }
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "/machine/vendor/three-0.170.0/build/three.module.js",
+  "three/addons/": "/machine/vendor/three-0.170.0/examples/jsm/"
 } }
 </script>
 </head>
@@ -27,7 +27,7 @@ html, body { background:#eceee4 }
 // Machine Skill kit: the runtime every machine page is built on.
 // One ES module. Paste it verbatim into the first <script type="module"> of a page
 // (scripts/inline.mjs does that), or import it. It needs the import map from
-// kit/template.html (three@0.170.0 from jsDelivr). MIT licence, see LICENSE.
+// kit/template.html (three@0.170.0, self-hosted under /machine/vendor). MIT licence, see LICENSE.
 //
 // What it gives a machine page, so every output has the same polish:
 //   studio      paper or night seamless, softbox environment, soft key shadow, contact shadow, GTAO, bloom, grade
@@ -1645,8 +1645,10 @@ const lab = new Lab({
     transition:opacity .2s ease, transform .22s cubic-bezier(.22,1,.36,1), border-radius .2s ease, padding .2s ease, box-shadow .2s ease;
     z-index:4;
   }
+  /* collapsed: every row (tag AND description) is 0fr and the hidden part takes no width, so a one-word
+     pill hugs its word; it only grows on hover/focus */
   .lab-lab .lab-lab-more {
-    display:grid; grid-template-rows:0fr; opacity:0;
+    display:grid; grid-template-rows:0fr; grid-auto-rows:0fr; width:0; opacity:0;
     transition:grid-template-rows .22s cubic-bezier(.22,1,.36,1), opacity .18s ease, margin-top .2s ease;
     overflow:hidden;
   }
@@ -1658,7 +1660,7 @@ const lab = new Lab({
     z-index:10; outline:none;
   }
   .lab-lab:hover .lab-lab-more, .lab-lab:focus-visible .lab-lab-more, .lab-lab.is-open .lab-lab-more {
-    grid-template-rows:1fr; opacity:1; margin-top:3px;
+    grid-template-rows:auto; grid-auto-rows:auto; width:auto; min-width:170px; white-space:normal; opacity:1; margin-top:3px;
   }
   .lab-lab .lab-tag {
     display:block; font-family:var(--serif); font-style:italic; font-weight:600;
@@ -1693,6 +1695,7 @@ const lab = new Lab({
     .lab-title { font-size:26px !important } .lab-title i { display:inline; margin-left:0.22em }
     .lab-ctl .ends { display:none }
     .lab-lab { padding:4px 8px; max-width:155px }
+    .lab-lab:hover .lab-lab-more, .lab-lab:focus-visible .lab-lab-more, .lab-lab.is-open .lab-lab-more { min-width:0 }
     .lab-lab strong { font-size:11px }
     .lab-lab small { font-size:9.5px }
   }`

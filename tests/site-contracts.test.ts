@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   SITE_INVARIANTS,
   isValidBlogCoverImage,
@@ -9,12 +9,25 @@ import {
 import { normalizePost } from "../lib/instatic.ts";
 import { LAYER_COPY, MACHINE_LABELS } from "../lib/stack.ts";
 
-test("Blog schema: rejects homepage scroll/book sketches and dead hostinger URLs as cover images", () => {
+test("Blog schema: rejects homepage scroll/book sketches, dead ktg.one URLs, and bare media IDs while allowing direct WordPress images", () => {
   assert.equal(isValidBlogCoverImage(null), true);
   assert.equal(isValidBlogCoverImage("https://ktg-nas.blowfish-snares.ts.net/uploads/cover.webp"), true);
+  assert.equal(
+    isValidBlogCoverImage("https://lawngreen-mallard-558077.hostingersite.com/wp-content/uploads/2026/01/img.png"),
+    true,
+  );
   assert.equal(isValidBlogCoverImage("/images/book/1-sketch.webp"), false);
   assert.equal(isValidBlogCoverImage("/images/scroll/3-sketch.webp"), false);
-  assert.equal(isValidBlogCoverImage("https://lawngreen-mallard-558077.hostingersite.com/img.png"), false);
+  assert.equal(
+    isValidBlogCoverImage(
+      "https://www.ktg.one/_next/image?url=https%3A%2F%2Flawngreen-mallard-558077.hostingersite.com%2Fimg.png",
+    ),
+    false,
+  );
+  assert.equal(isValidBlogCoverImage("https://www.ktg.one/img.png"), false);
+  assert.equal(isValidBlogCoverImage("8NGFPbc6mstjoQ5tGdbj8"), false);
+  assert.equal(isValidBlogCoverImage("EbFXF9-kxXTSz0-E-Zt-s"), false);
+  assert.equal(isValidBlogCoverImage("//example.com/img.png"), false);
 });
 
 test("Blog schema: normalizePost leaves coverImage null when CMS has no image instead of injecting homepage art", () => {
@@ -76,12 +89,128 @@ test("Admin Engine contract: no Arm 01..04, GCP Sydney, APIs & webhooks, Your ex
   }
 });
 
-test("Chatbot contract: /api/chat/session has >=20s wakeup timeout and zero-503 Goodie fallback", () => {
-  const routeSource = readFileSync(new URL("../app/api/chat/session/route.ts", import.meta.url), "utf8");
-  assert.match(routeSource, /buildSmartFallbackReply/, "route.ts must include buildSmartFallbackReply fallback");
+test("Goodie uses one ElevenLabs agent for text and voice and directs written enquiries to intake", () => {
+  for (const route of ["chat", "chat/session", "chat/session-v2"]) {
+    assert.equal(existsSync(new URL(`../app/api/${route}/route.ts`, import.meta.url)), false);
+  }
+  const launcher = readFileSync(new URL("../components/studio/MascotWidget.tsx", import.meta.url), "utf8");
+  const voice = readFileSync(new URL("../components/studio/goodie/GoodieVoice.tsx", import.meta.url), "utf8");
+  assert.match(launcher, /href=\{SURVEY_URL\}/);
+  assert.match(voice, /href=\{SURVEY_URL\}/);
+  assert.match(voice, /@elevenlabs\/react/);
+  assert.match(launcher, /Type to Goodie/);
+  const chat = readFileSync(new URL("../components/studio/goodie/useGoodieChat.tsx", import.meta.url), "utf8");
+  assert.match(chat, /startSession\(\{ agentId: ELEVENLABS_AGENT_ID, connectionType: "websocket", textOnly: true \}\)/);
+  assert.match(voice, /agentId: ELEVENLABS_AGENT_ID/);
+});
+
+test("Preloader fails open: JS wait is capped and CSS hides the loader if JS never removes it", () => {
+  const preloader = readFileSync(new URL("../components/ui/Preloader.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(preloader, /Promise\.race/, "Preloader must race its wait against a hard cap");
+  assert.match(preloader, /data-preloader/, "Preloader overlay must carry the data-preloader attribute");
+  assert.match(css, /\[data-preloader\]\s*\{[^}]*animation:\s*preloader-failsafe/, "CSS must self-hide [data-preloader]");
+  assert.match(css, /@keyframes preloader-failsafe\s*\{[^}]*visibility:\s*hidden/, "failsafe keyframes must hide the overlay");
+});
+
+test("Internal links: SURVEY_URL (/contact) is a <Link>, never a full-reload <a>", () => {
+  const files = [
+    "../components/studio/Shell.tsx",
+    "../components/studio/MachineDemo.tsx",
+    "../app/blog/page.tsx",
+    "../app/blog/[slug]/page.tsx",
+  ];
+  for (const file of files) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /<a\s[^>]*href=\{SURVEY_URL\}/, `${file} links to SURVEY_URL with a plain <a>`);
+    assert.doesNotMatch(source, /href=\{SURVEY_URL\}\s+isAnchor/, `${file} forces the anchor branch for SURVEY_URL`);
+  }
+});
+
+test("Contact path: Resend calls and the form submit all have timeouts, route sets maxDuration", () => {
+  const route = readFileSync(new URL("../app/api/contact/route.ts", import.meta.url), "utf8");
+  const card = readFileSync(new URL("../components/studio/SussTheFussCard.tsx", import.meta.url), "utf8");
+  assert.match(route, /export const maxDuration\s*=\s*30/, "contact route must set maxDuration = 30");
+  // Delivery moved to lib/lead-delivery.ts: one Resend send() helper, used for the sender and for the 403 fallback.
+  const delivery = readFileSync(new URL("../lib/lead-delivery.ts", import.meta.url), "utf8");
+  assert.match(route, /deliverLead/, "contact route must use the shared delivery path");
+  assert.match(delivery, /AbortSignal\.timeout\(6000\)/, "the Resend fetch needs AbortSignal.timeout(6000)");
+  assert.equal((delivery.match(/await send\(/g) ?? []).length, 2, "the Resend send helper runs for the first try and the fallback");
+  assert.match(card, /AbortSignal\.timeout\(35000\)/, "form submit must time out after 35s (longer than the 30s server cap)");
+});
+
+function srgbLin(channel: number) {
+  const s = channel / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
+function relativeLuminance(hex: string) {
+  const h = hex.replace("#", "");
+  const r = Number.parseInt(h.slice(0, 2), 16);
+  const g = Number.parseInt(h.slice(2, 4), 16);
+  const b = Number.parseInt(h.slice(4, 6), 16);
+  return 0.2126 * srgbLin(r) + 0.7152 * srgbLin(g) + 0.0722 * srgbLin(b);
+}
+
+function contrastRatio(foreground: string, background: string) {
+  const a = relativeLuminance(foreground);
+  const b = relativeLuminance(background);
+  const lighter = Math.max(a, b);
+  const darker = Math.min(a, b);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+test("S2 footer contrast: footer-bottom uses muted-foreground with no opacity wash", () => {
+  const shellSource = readFileSync(new URL("../components/studio/Shell.tsx", import.meta.url), "utf8");
+  const globalsSource = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const footerMatch = shellSource.match(/className="footer-bottom[^"]*"/);
+  assert.ok(footerMatch, "StudioFooter must keep a footer-bottom className");
+  assert.match(footerMatch[0], /text-muted-foreground/);
+  assert.ok(!footerMatch[0].includes("opacity-"), "footer-bottom must not fade muted text under 4.5:1");
+  assert.ok(!shellSource.includes("text-xs opacity-80"), "email row must not stack a second opacity wash");
+  assert.match(globalsSource, /--muted:\s*#5c665e;/);
+  assert.match(globalsSource, /--paper:\s*#eceee4;/);
+  const mutedOnPaper = contrastRatio("#5c665e", "#eceee4");
   assert.ok(
-    !routeSource.includes("status: 503"),
-    "route.ts must never return a raw 503 error to the visitor when the NAS is waking up",
+    mutedOnPaper >= 4.5,
+    `--muted on --paper is ${mutedOnPaper.toFixed(2)}:1; need >= 4.5:1 at 11–12px`,
   );
-  assert.match(routeSource, /25_000/, "route.ts must allow a 25s timeout for NAS cold wakeups");
+});
+
+test("S3 nested main: contact and lab pages do not wrap in a second <main>", () => {
+  const contactSource = readFileSync(new URL("../app/contact/page.tsx", import.meta.url), "utf8");
+  const labSource = readFileSync(new URL("../app/lab/page.tsx", import.meta.url), "utf8");
+  assert.ok(!/<main\b/.test(contactSource), "app/contact/page.tsx must not nest <main> inside layout.tsx");
+  assert.ok(!/<main\b/.test(labSource), "app/lab/page.tsx must not nest <main> inside layout.tsx");
+});
+
+test("S4 label-in-name: home contact-link accessible name is the visible 'Open the form.' text", () => {
+  const homeSource = readFileSync(new URL("../components/studio/HomeMotion.tsx", import.meta.url), "utf8");
+  const contactLink = homeSource.match(/<Link[^>]*className="contact-link"[^>]*>/)?.[0];
+  assert.ok(contactLink, "contact-link element must be present");
+  assert.ok(
+    !/\baria-(?:label|labelledby)\s*=/.test(contactLink),
+    "contact-link must not override its visible text with an accessible-name attribute",
+  );
+  assert.match(homeSource, /<span>Open the form\.<\/span>/);
+});
+
+test("S5 /demo title: page metadata matches not-found, and the route still calls notFound()", () => {
+  const demoSource = readFileSync(new URL("../app/demo/page.tsx", import.meta.url), "utf8");
+  const notFoundSource = readFileSync(new URL("../app/not-found.tsx", import.meta.url), "utf8");
+  assert.ok(!demoSource.includes("Voice + automation demo"));
+  assert.match(demoSource, /notFound\(\)/);
+  assert.match(demoSource, /title:\s*"Page not found"/);
+  assert.match(notFoundSource, /title:\s*"Page not found"/);
+});
+
+test("Motion audit B1-B4: one tab stop per service row, no sideways scroll, sketchbook focus order", () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+  const services = read("../components/sections/ServicesList.tsx");
+  assert.match(services, /m\.create\(Link\)/, "B4: motion props live on the link, not a wrapper div");
+  assert.ok(!/<m\.div\b[^>]*key=\{service\.slug\}/.test(services), "B4: no animated wrapper around each service row");
+  assert.match(read("../app/globals.css"), /html,\s*body\s*\{\s*overflow-x:\s*clip;/, "B3: html/body clip horizontal overflow");
+  assert.match(read("../components/studio/PerthSketchbook.tsx"), /perth-sketchbook-skip"\)\?\.focus\(\)/, "B1: Skip button takes first focus");
+  assert.doesNotMatch(read("../src/shaders/sketchbook/Sketchbook.tsx"), /tabIndex=\{[^}]*-1[^}]*\}/, "B1: sketchbook controls remain reachable by keyboard after Skip in both modes");
+  assert.match(read("../src/shaders/sketchbook/sketchbookDocument.js"), /\.sb-captions,#sketchbook \.sb-tools,#sketchbook \.sb-hint\{position:relative!important;z-index:90!important\}/, "B2X: caption rows ride above the book");
 });

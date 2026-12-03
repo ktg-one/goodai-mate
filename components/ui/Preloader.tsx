@@ -23,15 +23,33 @@ export function Preloader() {
         // the middle of its own animation.
         const minimumDisplay = new Promise<void>((resolve) => window.setTimeout(resolve, 2200));
 
-        Promise.all([windowLoaded, fontsReady, minimumDisplay]).then(() => {
+        // The homepage sketchbook (PerthSketchbook) loads 14 page images in its frame. Wait until it says
+        // they are decoded (dialog[data-book="ready"]) or it isn't on this page (never rendered, or the
+        // client dropped it: already read / deep link). Then give its 1.2s fade-in time to cover us, so the
+        // homepage never flashes between the loader and the book.
+        const bookReady = new Promise<void>((resolve) => {
+            const check = () => {
+                if (disposed) { observer.disconnect(); resolve(); return; }
+                const book = document.querySelector<HTMLElement>(".perth-sketchbook");
+                if (book && book.dataset.book !== "ready") return;
+                observer.disconnect();
+                if (book) window.setTimeout(resolve, 1300); else resolve();
+            };
+            const observer = new MutationObserver(() => { check(); });
+            observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-book"] });
+            check();
+        });
+
+        // Kev: if the page needs longer, let it. Only give up after 20s; the CSS failsafe in globals.css
+        // ([data-preloader], 22s) covers the case where JS never runs.
+        const maxWait = new Promise<void>((resolve) => window.setTimeout(resolve, 20000));
+
+        Promise.race([Promise.all([windowLoaded, fontsReady, minimumDisplay, bookReady]), maxWait]).then(() => {
             if (disposed) return;
             requestAnimationFrame(() => requestAnimationFrame(() => {
                 if (disposed) return;
                 ScrollTrigger.refresh();
                 setIsLoading(false);
-                window.setTimeout(() => {
-                    delete document.documentElement.dataset.loading;
-                }, 450);
             }));
         });
 
@@ -42,7 +60,11 @@ export function Preloader() {
     }, []);
 
     return (
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" onExitComplete={() => {
+            const { dataset } = document.documentElement;
+            delete dataset.loading;
+            dataset.preloaderReady = "true";
+        }}>
             {isLoading && (
                 <m.div
                     key="preloader"
@@ -50,24 +72,17 @@ export function Preloader() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.45, ease: "easeOut" }}
                     className="fixed inset-0 z-[99999] flex items-center justify-center bg-brand-paper text-brand-ink"
+                    data-preloader=""
                     role="status"
                     aria-label="Loading Good'Ai"
                 >
                     <div className="flex flex-col items-center">
-                        <m.span
-                            initial={{ opacity: 0, y: 18 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                            className="wordmark wordmark-loading"
-                            aria-hidden="true"
-                        >Good<span className="brand-apostrophe">’</span>Ai<span className="brand-period">.</span></m.span>
-                        <m.div
-                            initial={{ scaleX: 0 }}
-                            animate={{ scaleX: [0, 0.72, 1] }}
-                            transition={{ duration: 2.2, times: [0, 0.75, 1], ease: [0.76, 0, 0.24, 1] }}
-                            transformTemplate={({ scaleX }) => `scaleX(${scaleX})`}
-                            className="mt-8 h-px w-48 origin-left bg-brand-coral"
-                        />
+                        {/* Plain CSS animations (globals.css "Preloader"), not Framer: they start on the first
+                            paint, before any JS, so a slow phone sees the logo instead of a blank screen. */}
+                        <span className="wordmark wordmark-loading preloader-mark" aria-hidden="true">
+                            Good<span className="brand-apostrophe">’</span>Ai<span className="brand-period">.</span>
+                        </span>
+                        <div className="preloader-line mt-8 h-px w-48 origin-left bg-brand-coral" />
                     </div>
                 </m.div>
             )}

@@ -2,16 +2,22 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, PhoneCall } from "lucide-react";
 import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/links";
 import { SussTheFussCard } from "@/components/studio/SussTheFussCard";
+import type { Metadata } from "next";
+import { ogDefaults, twitterDefaults } from "@/lib/seo";
 
-export const metadata = {
-  title: "Contact Good'Ai",
-  description: "Tell us what’s taking up your afternoons and where to send the fix.",
+const description = "Tell us what’s taking up your afternoons and where to send the fix.";
+
+export const metadata: Metadata = {
+  title: "Contact",
+  description,
   alternates: { canonical: "/contact" },
+  openGraph: { ...ogDefaults, title: "Contact — Good'Ai", description, url: "/contact" },
+  twitter: { ...twitterDefaults, title: "Contact — Good'Ai", description },
 };
 
 export default function ContactPage() {
   return (
-    <main className="min-h-dvh bg-brand-paper text-brand-ink py-16 px-4 pb-40 md:pb-16">
+    <div className="min-h-[100dvh] bg-brand-paper text-brand-ink py-16 px-4">
       <div className="mx-auto max-w-5xl">
         <Link href="/" className="back-link">
           <ArrowLeft size={17} />
@@ -22,13 +28,13 @@ export default function ContactPage() {
           <SussTheFussCard />
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-4 text-sm">
+        <div className="mt-6 flex flex-wrap items-center gap-4 pb-24 text-sm md:pb-0">
           <a href={PHONE_HREF} className="inline-flex items-center gap-2 text-link">
             <PhoneCall size={16} />
             Rather talk? Call {PHONE_DISPLAY}
           </a>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

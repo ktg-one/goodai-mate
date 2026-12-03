@@ -71,6 +71,9 @@ export default function Privacy() {
           </ul>
         </li>
         <li>
+          <strong>Goodie Text Chat:</strong> ElevenLabs processes the messages you send in Goodie’s text chat and generates replies. Use our contact form to send the team a written enquiry.
+        </li>
+        <li>
           <strong>Automated Site Telemetry:</strong> Standard server logs, IP addresses, browser types, and interaction timestamps captured via CDN edge nodes.
         </li>
       </ol>
@@ -79,6 +82,7 @@ export default function Privacy() {
       <p>We collect and process information exclusively to:</p>
       <ul className="list-disc pl-5 space-y-1 my-3">
         <li>Evaluate, respond to, and fulfill commercial inquiries submitted via our CTA;</li>
+        <li>Respond to messages sent through Goodie text chat;</li>
         <li>Stream real-time synthesized voice responses during browser-based demonstrations;</li>
         <li>Maintain platform cybersecurity, block automated bots, and prevent prompt injection or abuse;</li>
         <li>Satisfy statutory obligations under Western Australian and Commonwealth law.</li>
@@ -105,8 +109,8 @@ export default function Privacy() {
           <tbody>
             <tr className="border-b border-brand-paper/20">
               <td className="p-2 border-r border-brand-paper/20 font-medium">ElevenLabs, Inc.</td>
-              <td className="p-2 border-r border-brand-paper/20">Real-time speech synthesis &amp; voice agent previews</td>
-              <td className="p-2 border-r border-brand-paper/20">Ephemeral voice stream audio, prompt text</td>
+              <td className="p-2 border-r border-brand-paper/20">Goodie text chat, real-time speech synthesis &amp; voice agent previews</td>
+              <td className="p-2 border-r border-brand-paper/20">Voice stream audio, chat messages, prompt text</td>
               <td className="p-2">United States / Global runtime inference</td>
             </tr>
             <tr className="border-b border-brand-paper/20">
