@@ -89,9 +89,31 @@ const LANGUAGE_TOKENS = [
   "markdown",
 ];
 
-const LANGUAGE_PATTERN = new RegExp(`^(?:${LANGUAGE_TOKENS.join("|")})\\s+`, "i");
-// Match language token after whitespace (left by removed rule run/fence) or at start
-const LANGUAGE_PATTERN_INLINE = new RegExp(`(?:^|\\s)(?:${LANGUAGE_TOKENS.join("|")})\\s+`, "gi");
+const RULE_WITH_OPTIONAL_LANGUAGE = new RegExp(
+  `(?:={3,}|-{3,}|\\*{3,}|_{3,}|~{3,})(?:[ \t]*(?:${LANGUAGE_TOKENS.join("|")})(?=\\s|$))?`,
+  "gi",
+);
+
+function stripFencedCode(text: string): string {
+  let fence: string | undefined;
+  return text.split(/\r?\n/).map((line) => {
+    if (fence) {
+      const closing = /^[ \t]*(`{3,}|~{3,})[ \t]*$/.exec(line)?.[1];
+      if (closing && closing[0] === fence[0] && closing.length >= fence.length) {
+        fence = undefined;
+      }
+      return "";
+    }
+
+    // CMS excerpts can flatten a complete fence onto a single line.
+    const withoutInlineFences = line.replace(
+      /(?<!`)(`{3,})(?!`).*?(?<!`)\1`*|(?<!~)(~{3,})(?!~).*?(?<!~)\2~*/g,
+      " ",
+    );
+    fence = /^[ \t]*(`{3,}|~{3,})/.exec(withoutInlineFences)?.[1];
+    return fence ? "" : withoutInlineFences;
+  }).join("\n");
+}
 
 function stripHtmlTags(text: string): string {
   return text
@@ -100,27 +122,16 @@ function stripHtmlTags(text: string): string {
 }
 
 function cleanExcerptText(raw: string): string {
-  let text = raw;
+  let text = stripFencedCode(raw);
 
-  // Remove fenced code blocks (```...``` or ~~~...~~~) - whole blocks
-  text = text.replace(/```[\s\S]*?```/g, "");
-  text = text.replace(/~~~[\s\S]*?~~~/g, "");
-
-  // Remove inline code (`...`)
-  text = text.replace(/`[^`]*`/g, "");
+  // Remove inline code without crossing line boundaries
+  text = text.replace(/`[^`\n]*`/g, "");
 
   // Remove triple quotes
   text = text.replace(/"""|'''/g, "");
 
-  // Remove rule character runs (3+ of =, -, *, _, ~) anywhere in text
-  text = text.replace(/={3,}|-{3,}|\*{3,}|_{3,}|~{3,}/g, "");
-
-  // Remove bare language token when it directly follows a removed rule run,
-  // a removed fence, or the start of the text
-  // First pass: at start of text
-  text = text.replace(LANGUAGE_PATTERN, "");
-  // Second pass: inline after whitespace (left by removed rule run/fence)
-  text = text.replace(LANGUAGE_PATTERN_INLINE, " ");
+  // Remove a language token only while its preceding rule is still present
+  text = text.replace(RULE_WITH_OPTIONAL_LANGUAGE, " ");
 
   text = stripHtmlTags(text);
 
@@ -128,17 +139,14 @@ function cleanExcerptText(raw: string): string {
   text = text.replace(/!\[[^\]]*\]\([^)]+\)/g, "");
   text = text.replace(/!\([^)]+\)/g, "");
 
-  // Remove Name(url) link leftovers (e.g., Sitemap(...), Open in app(...))
-  text = text.replace(/[A-Za-z][A-Za-z0-9\s]*\(https?:\/\/[^)]+\)/g, "");
-
-  // Remove bare URLs
+  // Remove recognized link chrome and keep ordinary parenthesized-link labels
+  text = text.replace(/\b(?:Sitemap|Open in app|Sign up|Sign in|Write|Listen|Share)[ \t]*\(https?:\/\/[^)]+\)/gi, "");
+  text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  text = text.replace(/\(https?:\/\/[^)\s]+\)/g, "");
   text = text.replace(/https?:\/\/[^\s]+/g, "");
 
-  // Remove link markdown (keep link text)
-  text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
-
   // Remove headings
-  text = text.replace(/^#+\s+.*$/gm, "");
+  text = text.replace(/^#+[ \t]+.*$/gm, "");
 
   // Remove tables
   text = text.replace(/^\|.*\|$/gm, "");
@@ -159,23 +167,18 @@ function cleanExcerptText(raw: string): string {
 }
 
 function buildExcerptFromBody(body: string, title?: string): string {
-  let text = body;
+  let text = stripFencedCode(body);
 
-  // Strip fenced code blocks whole
-  text = text.replace(/```[\s\S]*?```/g, "");
-  text = text.replace(/~~~[\s\S]*?~~~/g, "");
+  // Strip headings without consuming the surrounding paragraph breaks
+  text = text.replace(/^#+[ \t]+.*$/gm, "");
 
-  // Strip headings
-  text = text.replace(/^#+\s+.*$/gm, "");
-
-  // Strip rule lines (standalone lines of =, -, *, _, ~)
-  text = text.replace(/^={3,}|-{3,}|\*{3,}|_{3,}|~{3,}$/gm, "");
+  text = text.replace(RULE_WITH_OPTIONAL_LANGUAGE, " ");
 
   // Remove triple quotes
   text = text.replace(/"""|'''/g, "");
 
   // Remove inline code
-  text = text.replace(/`[^`]*`/g, "");
+  text = text.replace(/`[^`\n]*`/g, "");
 
   text = stripHtmlTags(text);
 
@@ -192,12 +195,6 @@ function buildExcerptFromBody(body: string, title?: string): string {
   // Remove remaining markdown chars
   text = text.replace(/[*_`>#\[\]|]/g, "");
 
-  // Collapse whitespace
-  text = text.replace(/\s+/g, " ").trim();
-
-  // Split into lines and filter out unwanted lines
-  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
-
   const mediumChromePatterns = [
     /^Sitemap/i,
     /^Open in app/i,
@@ -213,37 +210,23 @@ function buildExcerptFromBody(body: string, title?: string): string {
   const isTitleLine = (line: string) => title && line.toLowerCase().replace(/[^\w\s]/g, "") === title.toLowerCase().replace(/[^\w\s]/g, "");
   const isMediumChrome = (line: string) => mediumChromePatterns.some((p) => p.test(line));
 
-  const filteredLines = lines.filter(
-    (line) => !isImageLine(line) && !isBylineLine(line) && !isTitleLine(line) && !isMediumChrome(line)
-  );
+  const paragraphs = text.split(/\n[ \t]*\n/).map((paragraph) =>
+    paragraph.split("\n").map((line) => line.trim()).filter(
+      (line) => line && !isImageLine(line) && !isBylineLine(line) && !isTitleLine(line) && !isMediumChrome(line)
+    ).join("\n")
+  ).filter(Boolean);
 
-  // Rejoin and find first paragraph with at least 8 words
-  const rejoined = filteredLines.join("\n");
-  const paragraphs = rejoined.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-
-  for (const para of paragraphs) {
-    const wordCount = para.split(/\s+/).filter(Boolean).length;
-    if (wordCount >= 8) {
-      return para;
-    }
-  }
-
-  // Fallback: return first non-empty paragraph or the whole text
-  return paragraphs[0] || rejoined;
+  // Select a paragraph before collapsing whitespace in cleanExcerptText.
+  return paragraphs.find((paragraph) => paragraph.split(/\s+/).length >= 8) || paragraphs[0] || "";
 }
 
 function shouldRebuildFromBody(original: string, cleaned: string, title?: string): boolean {
   if (original.length === 0) return false;
   const lossRatio = (original.length - cleaned.length) / original.length;
   if (lossRatio > 0.2) return true;
-  // Check if ends with ... or … mid-word (not at word boundary)
-  if (/\.\.\.$|…$/.test(cleaned)) {
-    // Check if the character before the ellipsis is a letter/digit (mid-word)
-    const beforeEllipsis = cleaned.slice(0, -1).trimEnd();
-    if (beforeEllipsis.length > 0 && /[a-zA-Z0-9]$/.test(beforeEllipsis)) {
-      return true;
-    }
-  }
+  // Rebuild when the character immediately before the ellipsis is a letter or digit.
+  const ellipsis = /(?:\.\.\.|…)$/.exec(cleaned);
+  if (ellipsis && /[a-zA-Z0-9]$/.test(cleaned.slice(0, ellipsis.index))) return true;
   // Rebuild if cleaned excerpt is shorter than 60 characters AND something was actually cleaned
   // (avoids rebuilding valid but short CMS excerpts)
   if (lossRatio > 0 && cleaned.length < 60) return true;
@@ -306,11 +289,11 @@ export function normalizePost(entry: InstaticEntry<InstaticPostCells>, baseUrl: 
   const cells = entry.cells ?? {};
   const title = String(cells.title || entry.slug || "Untitled");
   const body = String(cells.body || "");
-  const rawExcerpt = String(cells.excerpt || cells.seoDescription || body);
+  const rawExcerpt = String(cells.excerpt || cells.seoDescription || "");
   let cleaned = cleanExcerptText(rawExcerpt);
 
-  // Rebuild from body if cleaning lost too much or ends mid-word
-  if (shouldRebuildFromBody(rawExcerpt, cleaned, title) && body) {
+  // Rebuild from body if no summary was supplied or the supplied text is damaged
+  if (body && (!rawExcerpt || shouldRebuildFromBody(rawExcerpt, cleaned, title))) {
     const bodyExcerpt = buildExcerptFromBody(body, title);
     cleaned = cleanExcerptText(bodyExcerpt);
   }
@@ -320,8 +303,8 @@ export function normalizePost(entry: InstaticEntry<InstaticPostCells>, baseUrl: 
   const readMinutes = Math.max(2, Math.round(wordCount / 220));
   const coverImage = resolveCmsImageUrl(cells.featuredMedia ?? cells.coverImage, body, baseUrl);
 
-  const seoSource = cells.seoDescription ? String(cells.seoDescription) : cleaned;
-  let seoCleaned = cleanExcerptText(seoSource);
+  const seoSource = cells.seoDescription ? String(cells.seoDescription) : "";
+  let seoCleaned = seoSource ? cleanExcerptText(seoSource) : cleaned;
 
   // Rebuild seoDescription from body if needed
   if (shouldRebuildFromBody(seoSource, seoCleaned, title) && body) {
