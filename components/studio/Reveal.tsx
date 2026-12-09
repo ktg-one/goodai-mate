@@ -126,15 +126,16 @@ export function useReveal<T extends HTMLElement>() {
   return ref;
 }
 
-export function Reveal({ as: Element = "div", className, children, "data-reveal-controls": controls }: {
-  as?: "div" | "aside";
+export function Reveal({ as: Element = "div", className, children, "aria-label": ariaLabel, "data-reveal-controls": controls }: {
+  as?: "div" | "aside" | "section";
   className?: string;
   children: ReactNode;
+  "aria-label"?: string;
   "data-reveal-controls"?: "";
 }) {
   const ref = useReveal<HTMLDivElement>();
   return (
-    <Element ref={ref} className={className} data-reveal-on="" data-reveal-controls={controls}>
+    <Element ref={ref} className={className} aria-label={ariaLabel} data-reveal-on="" data-reveal-controls={controls}>
       {children}
     </Element>
   );

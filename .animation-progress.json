@@ -155,8 +155,9 @@
     "id": "blog-index",
     "component": "app/blog/page.tsx",
     "type": "scroll/fade-in",
-    "status": "pending",
-    "live": true
+    "status": "completed",
+    "live": true,
+    "notes": "Reveal (waits for Preloader exit, 85vh trigger) on five blocks. Hero cascade: back link, card lift from 0.985 anchored at its top, pills/headline/lead rise, art scales from 0.95; 50ms stagger, 300ms cap. Wavy dividers draw left to right with transforms only (wipe box from -101%, svg counter-slides from +101%). Featured card rises while its cover settles from 1.08. Grid cards stagger 50ms (capped at 300ms). Entrances use the individual translate/scale properties so the 150ms hover transform (lift, arrow nudge) stays fast; covers drift to 1.04 over 1s on hover. CTA aside reuses the service-page detail-aside entrance. Movement 1.2-1.8s, opacity 0.8s. Reduced motion and no-JS show the finished state; 6s CSS failsafe if hydration stalls."
   },
   {
     "id": "blog-post",
