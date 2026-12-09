@@ -3492,7 +3492,7 @@ a.stack-card:focus-visible {
   transition: stroke-dashoffset 3s cubic-bezier(0.45, 0.05, 0.2, 1) 0.2s;
 }
 
-/* ---- Reveal (components/studio/Reveal.tsx): service detail pages ----
+/* ---- Reveal (components/studio/Reveal.tsx) ----
    Rules (Kevin): seen movement >= 1s; trigger lines in vh (Reveal.tsx rootMargin -15%).
    Divider lines are pseudo-elements so they can draw left to right with scaleX (GPU, no layout). */
 .detail-inclusions li::after,
@@ -3529,6 +3529,8 @@ a.stack-card:focus-visible {
 
   /* Delays: one sequence per block. */
   [data-reveal-on] { --reveal-ease: cubic-bezier(0.16, 1, 0.3, 1); }
+  .suss-header h1 { --d: 40ms; }
+  .suss-header .suss-intro { --d: 80ms; }
   .detail-hero .detail-lead { --d: 0.35s; }
   .detail-hero .detail-body { --d: 0.5s; }
   .detail-hero .detail-body + .detail-body { --d: 0.62s; }
@@ -3548,6 +3550,14 @@ a.stack-card:focus-visible {
     [data-reveal-on] { --reveal-failsafe-started: 0; }
     [data-reveal-on]:not([data-reveal]) {
       animation: reveal-failsafe-clock 1ms step-start 6s forwards;
+    }
+
+    .suss-header:not([data-reveal="in"], [data-reveal="shown"]) > * {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    .suss-header:not([data-reveal]) > * {
+      animation: suss-header-failsafe 1.2s var(--reveal-ease) calc(6s + var(--d, 0ms)) forwards;
     }
 
     .detail-hero:not([data-reveal="in"], [data-reveal="shown"]) > .back-link {
@@ -3607,6 +3617,10 @@ a.stack-card:focus-visible {
   }
 
   /* In: slow transitions to the finished (server) state. */
+  .suss-header[data-reveal="in"] > * {
+    transition: opacity 1.2s var(--reveal-ease) var(--d, 0ms),
+      transform 1.2s var(--reveal-ease) var(--d, 0ms);
+  }
   [data-reveal="in"].detail-hero > .back-link {
     transition: opacity 1.5s var(--reveal-ease), transform 1.5s var(--reveal-ease);
   }
@@ -3634,6 +3648,9 @@ a.stack-card:focus-visible {
   [data-reveal="in"].price-detail :is(h2, p) {
     transition: opacity 1.5s var(--reveal-ease) var(--d, 0s), transform 1.5s var(--reveal-ease) var(--d, 0s);
   }
+}
+@keyframes suss-header-failsafe {
+  to { opacity: 1; transform: none; }
 }
 @keyframes reveal-failsafe {
   to {

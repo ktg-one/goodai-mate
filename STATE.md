@@ -1,9 +1,15 @@
 ---
-updated: 2026-12-01
+updated: 2026-12-09
 by: Codex
 surface: goodai-studio
 ---
 # STATE: goodai-studio
+
+## Contact header motion
+
+On `/contact`, the badge, headline and intro rise and fade in over 1.2 seconds with a 40ms stagger. The shared reveal waits for the preloader and uses the 85vh trigger. The form stays keyboard-accessible during the entrance. Reduced motion and disabled JavaScript show the header immediately, and the CSS failsafe restores it if hydration stalls.
+
+The production build, motion lint and 143 tests passed. ESLint reported 0 errors and 53 existing warnings. Chromium checks passed at 320, 390 and 1440 pixels, including keyboard navigation, reduced motion, disabled JavaScript and stalled hydration. The animation ledger has three pending entries covering the blog index, blog post and 404 page.
 
 ## Now
 

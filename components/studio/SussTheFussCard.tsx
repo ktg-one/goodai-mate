@@ -9,6 +9,7 @@ import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { m, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2, Sparkles } from "lucide-react";
+import { useReveal } from "@/components/studio/Reveal";
 import { PHONE_DISPLAY, PHONE_HREF, LEAD_EMAIL, LEAD_EMAIL_HREF } from "@/lib/links";
 import {
   EMPTY_ANSWERS,
@@ -25,6 +26,7 @@ const SEND_ERROR = "We couldn’t send that just now.";
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 export function SussTheFussCard() {
+  const headerRef = useReveal<HTMLElement>();
   const reduceMotion = useReducedMotion();
   const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);
   const [step, setStep] = useState(0);
@@ -132,7 +134,7 @@ export function SussTheFussCard() {
 
   return (
     <div className="suss-card" id="suss-the-fuss">
-      <div className="suss-header">
+      <header className="suss-header" ref={headerRef} data-reveal-on="">
         <div className="suss-badge">
           <Sparkles size={14} className="text-brand-coral" />
           <span>Palm off your work</span>
@@ -145,7 +147,7 @@ export function SussTheFussCard() {
         <p className="suss-intro">
           Five quick questions and we’ll have the knot worked out. No tech jargon required.
         </p>
-      </div>
+      </header>
 
       <form onSubmit={handleSubmit} className="suss-body">
         <div className="suss-progress">
