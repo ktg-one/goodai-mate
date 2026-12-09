@@ -43,26 +43,19 @@ export function HeroTree() {
       win?.postMessage({ type: "generative-tree-controls", controls: { speed: 1, paused } }, "*");
     };
 
-    let sleepDelay = growDuration;
-    let sleepTick = 0;
-    const sleepInterval = setInterval(() => {
-      if (sleepDelay > 0) {
-        sleepTick += 300;
-        if (sleepTick >= sleepDelay) {
-          sleepDelay = 0;
-          post(true);
-        }
-      }
-    }, 300);
+    let sleepTimer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleSleep = (delay: number) => {
+      // Schedule the next pause once so the sleeping tree has no idle polling.
+      clearTimeout(sleepTimer);
+      sleepTimer = setTimeout(() => post(true), delay);
+    };
 
     const wake = () => {
-      sleepTick = 0;
-      sleepDelay = growDuration;
+      scheduleSleep(growDuration);
       post(false);
     };
     const onLeave = () => {
-      sleepTick = 0;
-      sleepDelay = SLEEP_AFTER_LEAVE_MS;
+      scheduleSleep(SLEEP_AFTER_LEAVE_MS);
     };
     const onLoad = () => setIframeLoaded(true);
 
@@ -81,7 +74,7 @@ export function HeroTree() {
     const fallbackTimer = setTimeout(() => setIframeLoaded(true), 1500);
 
     return () => {
-      clearInterval(sleepInterval);
+      clearTimeout(sleepTimer);
       clearTimeout(fallbackTimer);
       observer.disconnect();
       plate.removeEventListener("pointerenter", wake);
