@@ -11,6 +11,12 @@ On `/blog`, the hero plays once the preloader exits: back link, card lift, pills
 
 Checks: build, motion lint and 143 tests passed. ESLint reported 0 errors; the changed files add no warnings. Chromium screenshots at 1440px were taken against a local stub CMS, plus computed-style checks under reduced motion and with JavaScript off. Pending in the ledger: blog post and 404 page (contact is in PR #356).
 
+## Contact header motion
+
+On `/contact`, the badge, headline and intro rise and fade in over 1.2 seconds with a 40ms stagger. The shared reveal waits for the preloader and uses the 85vh trigger. The form stays keyboard-accessible during the entrance. Reduced motion and disabled JavaScript show the header immediately, and the CSS failsafe restores it if hydration stalls.
+
+The production build, motion lint and 143 tests passed. ESLint reported 0 errors and 53 existing warnings. Chromium checks passed at 320, 390 and 1440 pixels, including keyboard navigation, reduced motion, disabled JavaScript and stalled hydration. The animation ledger has three pending entries covering the blog index, blog post and 404 page.
+
 ## Now
 
 `origin/main` contains PR #342, which uses the existing ElevenLabs agent for Goodie text and voice. Written enquiries use the existing `/contact` intake form.
