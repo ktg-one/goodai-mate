@@ -7,6 +7,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
+import { normalizeBlogImageUrl } from "../lib/blog-image-url.ts";
 import { resolveBlogImageUrl } from "../lib/blog-images.ts";
 import { getInstaticPostsEndpoint } from "../lib/instatic.ts";
 
@@ -159,8 +160,10 @@ async function main() {
   const targets = new Set();
   for (const entry of entries) {
     for (const candidate of collectUrls(entry)) {
-      const url = resolveBlogImageUrl(candidate);
-      if (url && isMedium(url)) targets.add(url);
+      const resolved = resolveBlogImageUrl(candidate);
+      if (!resolved) continue;
+      const url = normalizeBlogImageUrl(resolved);
+      if (isMedium(url)) targets.add(url);
     }
   }
 

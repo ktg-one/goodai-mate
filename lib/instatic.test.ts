@@ -93,6 +93,57 @@ describe("lib/instatic.ts", () => {
     assert.equal(post.coverImage, null);
   });
 
+  function summarize(cells: InstaticPostCells) {
+    return normalizePost(
+      { id: "post-1", tableSlug: "posts", slug: "test-post", status: "published", cells },
+      "https://example.com",
+    );
+  }
+
+  it("removes backtick and tilde fences without closing on shorter or different markers", () => {
+    const prose = "This paragraph survives after the full closing fence.";
+    for (const [fence, other] of [["`", "~"], ["~", "`"]]) {
+      const text = [
+        fence.repeat(4) + "js", "code", fence.repeat(3), "still code",
+        other.repeat(5), "also code", fence.repeat(5), prose,
+      ].join("\r\n");
+
+      assert.equal(summarize({ excerpt: text }).excerpt, prose);
+      assert.equal(summarize({ body: text }).excerpt, prose);
+    }
+    const flattened = "Intro ````js code ``` still code ````` " + prose;
+    assert.equal(summarize({ excerpt: flattened }).excerpt, "Intro " + prose);
+  });
+
+  it("preserves language names in prose and removes them after an imported code marker", () => {
+    const summary = "Go teams use Python and SQL every day.";
+    assert.equal(summarize({ excerpt: summary }).excerpt, summary);
+    assert.equal(summarize({ excerpt: "Intro --- python3 Details follow." }).excerpt, "Intro Details follow.");
+  });
+
+  it("keeps prose and Markdown link labels when cleaning an excerpt without a body", () => {
+    const excerpt = "Read the [Guide](https://example.com/guide) or see the overview(https://example.com/overview) Sitemap(https://example.com/map) https://example.com";
+    const post = summarize({ excerpt });
+    assert.equal(post.excerpt, "Read the Guide or see the overview");
+    assert.equal(post.seoDescription, post.excerpt);
+  });
+
+  it("filters chrome lines and selects the first substantial body paragraph", () => {
+    const paragraph = "This paragraph explains how the workflow saves time.";
+    const body = "Sitemap\nShort intro\n\n" + paragraph + "\n\nA later paragraph.";
+    assert.equal(summarize({ body }).excerpt, paragraph);
+    assert.equal(summarize({ body, excerpt: "!(https://example.com/image.webp)" }).excerpt, paragraph);
+  });
+
+  it("rebuilds excerpts ending in an attached ellipsis and keeps a spaced ellipsis", () => {
+    // The body holds the whole word, so "incomplet" is a cut; "pause" is whole.
+    const body = "An incomplete summary is worse than none, so this paragraph replaces it.";
+    for (const suffix of ["...", "…"]) {
+      assert.equal(summarize({ body, excerpt: "An incomplet" + suffix }).excerpt, body);
+      assert.equal(summarize({ body, excerpt: "A pause " + suffix }).excerpt, "A pause " + suffix);
+    }
+  });
+
   it("normalizePost truncates long excerpts to <= 170 chars with ellipsis", () => {
     const longText = "A".repeat(200);
     const entry: InstaticEntry<InstaticPostCells> = {
