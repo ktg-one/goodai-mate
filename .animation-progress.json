@@ -167,10 +167,11 @@
   },
   {
     "id": "contact-page-header",
-    "component": "app/contact/page.tsx",
+    "component": "components/studio/SussTheFussCard.tsx",
     "type": "scroll/rise",
-    "status": "pending",
-    "live": true
+    "status": "completed",
+    "live": true,
+    "notes": "The contact badge, headline and intro rise 12px and fade in over 1.2s, staggered by 40ms. The shared reveal starts after the preloader at 85% of viewport height. Reduced motion and disabled JavaScript show the header immediately. A CSS failsafe covers stalled hydration."
   },
   {
     "id": "not-found",
