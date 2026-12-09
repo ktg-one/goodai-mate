@@ -12,18 +12,24 @@ Good'Ai marketing site (Perth AI voice agents + automation studio). Next.js 16 (
 
 ## Commands
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e956fc6a06c85a483e53047a7818fd694418a2114216e9a10898e1e8174db7ae -->
+
 ```bash
 bun install           # bun only — bun.lock is the one lockfile
 bun run dev           # next dev
 bun run build         # must pass before handoff
 bun run lint          # eslint . — 0 errors required
 bun run lint:motion   # scripts/ktg-lint.mjs — scroll/motion contract checks
-bun run test          # node --test over lib/*.test.ts
+bun run test          # node --test over lib/*.test.ts, lib/goodie/*.test.ts, and tests/*.test.ts
 bun run check         # lint + lint:motion + test
 bun run doctor        # react-doctor
 bash scripts/verify-ctas.sh      # all CTAs must go through lib/links.ts
 node docs/validate-design.cjs    # DESIGN.md ↔ token CSS sync
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Lint a single file: `bunx eslint path/to/file.tsx`. Package manager is **bun** (`packageManager` in `package.json`). Vercel chooses its installer from whichever lockfile it finds, so `package-lock.json` / `pnpm-lock.yaml` are gitignored — a stray one silently switches the production build (Jules's `pnpm-lock.yaml` did this on 2026-10-26).
 

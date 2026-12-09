@@ -93,6 +93,12 @@ const LANGUAGE_PATTERN = new RegExp(`^(?:${LANGUAGE_TOKENS.join("|")})\\s+`, "i"
 // Match language token after whitespace (left by removed rule run/fence) or at start
 const LANGUAGE_PATTERN_INLINE = new RegExp(`(?:^|\\s)(?:${LANGUAGE_TOKENS.join("|")})\\s+`, "gi");
 
+function stripHtmlTags(text: string): string {
+  return text
+    .replace(/<\/?(?:address|article|aside|blockquote|br|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hgroup|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)(?=[\s/>])[^>]*>/gi, " ")
+    .replace(/<[^>]*>/g, "");
+}
+
 function cleanExcerptText(raw: string): string {
   let text = raw;
 
@@ -116,8 +122,7 @@ function cleanExcerptText(raw: string): string {
   // Second pass: inline after whitespace (left by removed rule run/fence)
   text = text.replace(LANGUAGE_PATTERN_INLINE, " ");
 
-  // Remove HTML tags
-  text = text.replace(/<[^>]*>/g, "");
+  text = stripHtmlTags(text);
 
   // Remove Markdown image syntax whole (including broken forms: ![alt](url), !(url))
   text = text.replace(/!\[[^\]]*\]\([^)]+\)/g, "");
@@ -172,8 +177,7 @@ function buildExcerptFromBody(body: string, title?: string): string {
   // Remove inline code
   text = text.replace(/`[^`]*`/g, "");
 
-  // Remove HTML tags
-  text = text.replace(/<[^>]*>/g, "");
+  text = stripHtmlTags(text);
 
   // Remove image markdown
   text = text.replace(/!\[[^\]]*\]\([^)]+\)/g, "");
@@ -316,7 +320,7 @@ export function normalizePost(entry: InstaticEntry<InstaticPostCells>, baseUrl: 
   const readMinutes = Math.max(2, Math.round(wordCount / 220));
   const coverImage = resolveCmsImageUrl(cells.featuredMedia ?? cells.coverImage, body, baseUrl);
 
-  const seoSource = cells.seoDescription ? String(cells.seoDescription) : excerpt;
+  const seoSource = cells.seoDescription ? String(cells.seoDescription) : cleaned;
   let seoCleaned = cleanExcerptText(seoSource);
 
   // Rebuild seoDescription from body if needed

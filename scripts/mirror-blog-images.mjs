@@ -6,6 +6,7 @@ import { readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { resolveBlogImageUrl } from "../lib/blog-images.ts";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "public", "images", "blog");
@@ -94,8 +95,9 @@ async function main() {
 
   const targets = new Set();
   for (const entry of entries) {
-    for (const url of collectUrls(entry)) {
-      if (isMedium(url)) targets.add(url);
+    for (const candidate of collectUrls(entry)) {
+      const url = resolveBlogImageUrl(candidate);
+      if (url && isMedium(url)) targets.add(url);
     }
   }
 
@@ -135,11 +137,17 @@ async function main() {
       }
     }
 
+    let webp;
+    try {
+      webp = await sharp(buf)
+        .resize({ width: MAX_WIDTH, withoutAnimation: true })
+        .webp()
+        .toBuffer();
+    } catch {
+      failed.push(url);
+      continue;
+    }
     await mkdir(PUBLIC_DIR, { recursive: true });
-    const webp = await sharp(buf)
-      .resize({ width: MAX_WIDTH, withoutAnimation: true })
-      .webp()
-      .toBuffer();
     await writeFile(dest, webp);
     map[url] = rel;
     mirrored++;

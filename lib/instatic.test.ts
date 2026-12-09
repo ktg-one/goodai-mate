@@ -101,6 +101,7 @@ describe("lib/instatic.ts", () => {
       slug: "long-post",
       status: "published",
       cells: {
+        body: "This body is different from the editorial excerpt.",
         excerpt: longText,
       },
     };
@@ -109,6 +110,25 @@ describe("lib/instatic.ts", () => {
     assert.ok(post.excerpt.length <= 170);
     assert.ok(post.excerpt.endsWith("…"));
     assert.equal(post.excerpt.length, 170);
+    assert.equal(post.seoDescription, `${"A".repeat(154)}…`);
+  });
+
+  it("normalizePost preserves HTML word boundaries during cleanup and SEO rebuild", () => {
+    const entry: InstaticEntry<InstaticPostCells> = {
+      id: "html-id",
+      tableSlug: "posts",
+      slug: "html-post",
+      status: "published",
+      cells: {
+        excerpt: "<p>Work<strong>flow</strong></p><div>tips<br/>today</div>",
+        seoDescription: "```js\nconsole.log('internal notes');\n```",
+        body: "<p>Auto<em>mate</em> the routine tasks.</p><p>Keep time<br>for the work that matters.</p>",
+      },
+    };
+    const baseUrl = "https://example.com";
+
+    assert.equal(normalizePost({ ...entry, cells: { excerpt: entry.cells.excerpt } }, baseUrl).excerpt, "Workflow tips today");
+    assert.equal(normalizePost(entry, baseUrl).seoDescription, "Automate the routine tasks. Keep time for the work that matters.");
   });
 
   it("normalizePost resolves relative CMS images, keeps WordPress host, and unwraps ktg.one proxies", () => {
