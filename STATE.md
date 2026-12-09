@@ -5,6 +5,12 @@ surface: goodai-studio
 ---
 # STATE: goodai-studio
 
+## Blog index motion
+
+On `/blog`, the hero plays once the preloader exits: back link, card lift, pills, headline and lead rise with a 50ms stagger, and the art scales in last. The wavy dividers draw left to right using only transforms (a clipping box slides in while the svg counter-slides). The featured post rises while its cover settles from 1.08. Grid cards stagger in at 50ms, capped at 300ms. The newsletter aside reuses the service-page entrance. Entrances animate the individual `translate`/`scale` properties, so the 150ms hover lift and arrow nudge stay fast. Reduced motion and disabled JavaScript show the finished page, and a 6s CSS failsafe covers stalled hydration.
+
+Checks: build, motion lint and 143 tests passed. ESLint reported 0 errors; the changed files add no warnings. Chromium screenshots at 1440px were taken against a local stub CMS, plus computed-style checks under reduced motion and with JavaScript off. Pending in the ledger: blog post and 404 page (contact is in PR #356).
+
 ## Contact header motion
 
 On `/contact`, the badge, headline and intro rise and fade in over 1.2 seconds with a 40ms stagger. The shared reveal waits for the preloader and uses the 85vh trigger. The form stays keyboard-accessible during the entrance. Reduced motion and disabled JavaScript show the header immediately, and the CSS failsafe restores it if hydration stalls.

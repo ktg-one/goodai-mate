@@ -3158,6 +3158,138 @@ a.stack-card:focus-visible {
     transform: none;
   }
 }
+/* ---- Blog index motion (app/blog/page.tsx, Reveal) ----
+   Entrances use the individual `translate`/`scale` properties so the cards' hover `transform` stays
+   independent: the slow entrance never makes the hover sluggish, and vice versa.
+   Wavy dividers "draw" with transforms only: the wipe box slides in from -101% while the svg inside
+   counter-slides from +101%, so the lines stand still and the clip edge travels left to right.
+   Triggers come from Reveal (85% of viewport height). Seen movement >= 1s; stagger 50ms, capped at 300ms. */
+.blog-wavy-wipe {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .blog-page {
+    --blog-move: 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    --blog-fade: 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    --blog-draw: 1.6s cubic-bezier(0.65, 0, 0.35, 1);
+    --blog-hover: 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Hover: lift and border in 150ms, cover drifts in slowly (1s, it is meant to be seen), arrow nudges. */
+  .blog-page :is(.blog-card, .blog-featured-card) {
+    transition: border-color var(--blog-hover), transform var(--blog-hover), box-shadow var(--blog-hover);
+  }
+  .blog-page .blog-card h2 {
+    transition: color var(--blog-hover);
+  }
+  .blog-page .blog-card-img {
+    transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .blog-page :is(.blog-card, .blog-featured-card):is(:hover, :focus-visible) .blog-card-img {
+    transform: scale(1.04);
+  }
+  .blog-page .blog-card-link svg {
+    transition: transform var(--blog-hover);
+  }
+  .blog-page :is(.blog-card, .blog-featured-card):is(:hover, :focus-visible) .blog-card-link svg {
+    transform: translate(2px, -2px);
+  }
+
+  /* Delays: one sequence per Reveal block. */
+  .blog-intro > .back-link { --d: 0s; }
+  .blog-intro .blog-hero { --d: 0.05s; transform-origin: 50% 0; }
+  .blog-intro .blog-hero-copy .blog-pill-row { --d: 0.1s; }
+  .blog-intro .blog-hero h1 { --d: 0.15s; }
+  .blog-intro .blog-hero-lead { --d: 0.2s; }
+  .blog-intro .blog-hero-art { --d: 0.25s; }
+  .blog-grid .blog-card:nth-child(2) { --d: 0.05s; }
+  .blog-grid .blog-card:nth-child(3) { --d: 0.1s; }
+  .blog-grid .blog-card:nth-child(4) { --d: 0.15s; }
+  .blog-grid .blog-card:nth-child(5) { --d: 0.2s; }
+  .blog-grid .blog-card:nth-child(6) { --d: 0.25s; }
+  .blog-grid .blog-card:nth-child(n + 7) { --d: 0.3s; }
+  .blog-featured .blog-featured-body { --d: 0.15s; }
+
+  /* Hidden start. Scripting-gated, so with no JS everything stays visible. */
+  @media (scripting: enabled) {
+    .blog-intro:not([data-reveal="in"], [data-reveal="shown"]) > .back-link {
+      opacity: 0;
+      translate: -16px 0;
+    }
+    .blog-intro:not([data-reveal="in"], [data-reveal="shown"]) .blog-hero {
+      opacity: 0;
+      translate: 0 28px;
+      scale: 0.985;
+    }
+    .blog-intro:not([data-reveal="in"], [data-reveal="shown"]) :is(.blog-hero-copy .blog-pill-row, .blog-hero h1, .blog-hero-lead) {
+      opacity: 0;
+      translate: 0 18px;
+    }
+    .blog-intro:not([data-reveal="in"], [data-reveal="shown"]) .blog-hero-art {
+      opacity: 0;
+      scale: 0.95;
+    }
+    .blog-wavy-divider:not([data-reveal="in"], [data-reveal="shown"]) .blog-wavy-wipe {
+      translate: -101% 0;
+    }
+    .blog-wavy-divider:not([data-reveal="in"], [data-reveal="shown"]) .blog-wavy-wipe > svg {
+      translate: 101% 0;
+    }
+    .blog-featured:not([data-reveal="in"], [data-reveal="shown"]) .blog-featured-card {
+      opacity: 0;
+      translate: 0 32px;
+    }
+    .blog-featured:not([data-reveal="in"], [data-reveal="shown"]) .blog-featured-media .blog-card-img {
+      scale: 1.08;
+    }
+    .blog-featured:not([data-reveal="in"], [data-reveal="shown"]) .blog-featured-body {
+      opacity: 0;
+      translate: 0 16px;
+    }
+    .blog-grid:not([data-reveal="in"], [data-reveal="shown"]) .blog-card {
+      opacity: 0;
+      translate: 0 28px;
+    }
+
+    /* Failsafe: if the page never hydrates (no data-reveal at all), show everything after 6s. */
+    .blog-intro:not([data-reveal]) :is(.back-link, .blog-hero, .blog-hero-copy .blog-pill-row, .blog-hero h1, .blog-hero-lead, .blog-hero-art),
+    .blog-wavy-divider:not([data-reveal]) :is(.blog-wavy-wipe, .blog-wavy-wipe > svg),
+    .blog-featured:not([data-reveal]) :is(.blog-featured-card, .blog-featured-body, .blog-card-img),
+    .blog-grid:not([data-reveal]) .blog-card {
+      animation: blog-reveal-failsafe 1.2s ease-out 6s forwards;
+    }
+  }
+
+  /* In: slow transitions to the finished (server) state. */
+  [data-reveal="in"].blog-intro :is(.back-link, .blog-hero, .blog-hero-copy .blog-pill-row, .blog-hero h1, .blog-hero-lead, .blog-hero-art) {
+    transition: opacity var(--blog-fade) var(--d, 0s), translate var(--blog-move) var(--d, 0s), scale var(--blog-move) var(--d, 0s);
+  }
+  [data-reveal="in"].blog-wavy-divider :is(.blog-wavy-wipe, .blog-wavy-wipe > svg) {
+    transition: translate var(--blog-draw);
+  }
+  [data-reveal="in"].blog-featured .blog-featured-card {
+    transition: opacity var(--blog-fade), translate var(--blog-move),
+      border-color var(--blog-hover), transform var(--blog-hover), box-shadow var(--blog-hover);
+  }
+  [data-reveal="in"].blog-featured .blog-featured-media .blog-card-img {
+    transition: scale 1.8s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  [data-reveal="in"].blog-featured .blog-featured-body {
+    transition: opacity var(--blog-fade) var(--d, 0s), translate var(--blog-move) var(--d, 0s);
+  }
+  [data-reveal="in"].blog-grid .blog-card {
+    transition: opacity var(--blog-fade) var(--d, 0s), translate var(--blog-move) var(--d, 0s),
+      border-color var(--blog-hover), transform var(--blog-hover), box-shadow var(--blog-hover);
+  }
+}
+@keyframes blog-reveal-failsafe {
+  to {
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+}
+
 .blog-empty {
   padding: 36px;
   border: 1px solid var(--line);

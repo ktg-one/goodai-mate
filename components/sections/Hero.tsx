@@ -89,8 +89,11 @@ export function Hero() {
           scrollTrigger: {
             // 2. Scrolltrigger box, start and end
             trigger: scope,
+            // Starts when the hero's top meets the viewport top. Ends after 300% of viewport height:
+            // in (0-5.5), held readable middle (5.5-6.5), out (6.5-8.5), so every shape has left
+            // before the pin releases and the section's edge can never cut one off mid-stem.
             start: "top top",
-            end: "+=250%",
+            end: "+=300%",
 
             // 3. toggleactions play pause resume reset, toggle class active
             toggleActions: "play pause resume reset",
@@ -152,6 +155,24 @@ export function Hero() {
             { strokeDashoffset: 0, duration: 2 },
             3.5
           );
+        }
+
+        // Hold: nothing moves from 5.5 to 6.5, so the finished hero reads before anything leaves.
+        // Act 5: exit, in reverse order of arrival (last in, first out), all scrubbed with the pin.
+        // Without this, the shapes froze at their end state and were sliced off by the hero's bottom
+        // edge as it unpinned.
+        if (handnote) {
+          master.to(handnote, { opacity: 0, y: -12, duration: 1.2, ease: "power1.in" }, 6.5);
+        }
+        if (spiralLine) {
+          // The spiral carries on along its own path and leaves from the tail, rather than rewinding.
+          master.to(spiralLine, { strokeDashoffset: -spiralLen, duration: 2, ease: "power1.inOut" }, 6.7);
+        }
+        if (study) {
+          master.to(study, { rotation: 20, scale: 1.1, opacity: 0, duration: 2, ease: "power1.in" }, 6.7);
+        }
+        if (branch) {
+          master.to(branch, { opacity: 0, y: -40, scale: 1.03, duration: 1.8, ease: "power1.in" }, 6.7);
         }
       });
     }, scope);
