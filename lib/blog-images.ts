@@ -1,3 +1,4 @@
+import { normalizeBlogImageUrl } from "./blog-image-url.ts";
 import imageMap from "./blog-image-map.json" with { type: "json" };
 
 // Remote post images (Medium CDN) that were mirrored into public/images/blog.
@@ -5,13 +6,9 @@ import imageMap from "./blog-image-map.json" with { type: "json" };
 // through unchanged, so a post whose image is a remote URL still renders.
 const map: Record<string, string> = imageMap;
 
-function normalize(url: string): string {
-  return url.replace(/&amp;/g, "&");
-}
-
 export function localBlogImage(url: string): string {
   if (!url) return url;
-  const cleaned = normalize(url).trim();
+  const cleaned = normalizeBlogImageUrl(url);
   if (!cleaned) return url;
   return Object.hasOwn(map, cleaned) ? map[cleaned] : url;
 }
@@ -27,7 +24,7 @@ const UNSAFE_SITE_PATH_RE = /[\\\u0000-\u0020\u007f]/;
  * or safe site-relative image paths.
  */
 export function resolveBlogImageUrl(raw: string): string | null {
-  let value = normalize(raw).trim();
+  let value = normalizeBlogImageUrl(raw);
   if (!value) return null;
 
   if (/^https?:\/\//i.test(value)) {

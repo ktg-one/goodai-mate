@@ -87,10 +87,60 @@ describe("lib/instatic.ts", () => {
     assert.equal(post.slug, "fallback-slug");
     assert.equal(post.title, "fallback-slug");
     assert.equal(post.excerpt, "Link text and bold and italic details.");
-    assert.equal(post.author, "Good’Ai");
+    assert.equal(post.author, "Good'Ai");
     assert.equal(post.category, "Blog");
     assert.equal(post.publishDate, "2026-11-01");
     assert.equal(post.coverImage, null);
+  });
+
+  function summarize(cells: InstaticPostCells) {
+    return normalizePost(
+      { id: "post-1", tableSlug: "posts", slug: "test-post", status: "published", cells },
+      "https://example.com",
+    );
+  }
+
+  it("removes backtick and tilde fences without closing on shorter or different markers", () => {
+    const prose = "This paragraph survives after the full closing fence.";
+    for (const [fence, other] of [["`", "~"], ["~", "`"]]) {
+      const text = [
+        fence.repeat(4) + "js", "code", fence.repeat(3), "still code",
+        other.repeat(5), "also code", fence.repeat(5), prose,
+      ].join("\r\n");
+
+      assert.equal(summarize({ excerpt: text }).excerpt, prose);
+      assert.equal(summarize({ body: text }).excerpt, prose);
+    }
+    const flattened = "Intro ````js code ``` still code ````` " + prose;
+    assert.equal(summarize({ excerpt: flattened }).excerpt, "Intro " + prose);
+  });
+
+  it("preserves language names in prose and removes them after an imported code marker", () => {
+    const summary = "Go teams use Python and SQL every day.";
+    assert.equal(summarize({ excerpt: summary }).excerpt, summary);
+    assert.equal(summarize({ excerpt: "Intro --- python3 Details follow." }).excerpt, "Intro Details follow.");
+  });
+
+  it("keeps prose and Markdown link labels when cleaning an excerpt without a body", () => {
+    const excerpt = "Read the [Guide](https://example.com/guide) or see the overview(https://example.com/overview) Sitemap(https://example.com/map) https://example.com";
+    const post = summarize({ excerpt });
+    assert.equal(post.excerpt, "Read the Guide or see the overview");
+    assert.equal(post.seoDescription, post.excerpt);
+  });
+
+  it("filters chrome lines and selects the first substantial body paragraph", () => {
+    const paragraph = "This paragraph explains how the workflow saves time.";
+    const body = "Sitemap\nShort intro\n\n" + paragraph + "\n\nA later paragraph.";
+    assert.equal(summarize({ body }).excerpt, paragraph);
+    assert.equal(summarize({ body, excerpt: "!(https://example.com/image.webp)" }).excerpt, paragraph);
+  });
+
+  it("rebuilds excerpts ending in an attached ellipsis and keeps a spaced ellipsis", () => {
+    const body = "This is a complete paragraph from the original post.";
+    for (const suffix of ["...", "…"]) {
+      assert.equal(summarize({ body, excerpt: "An incomplet" + suffix }).excerpt, body);
+      assert.equal(summarize({ body, excerpt: "A pause " + suffix }).excerpt, "A pause " + suffix);
+    }
   });
 
   it("normalizePost truncates long excerpts to <= 170 chars with ellipsis", () => {
@@ -101,6 +151,7 @@ describe("lib/instatic.ts", () => {
       slug: "long-post",
       status: "published",
       cells: {
+        body: "This body is different from the editorial excerpt.",
         excerpt: longText,
       },
     };
@@ -108,7 +159,26 @@ describe("lib/instatic.ts", () => {
     const post = normalizePost(entry, "https://ktg-nas.blowfish-snares.ts.net");
     assert.ok(post.excerpt.length <= 170);
     assert.ok(post.excerpt.endsWith("…"));
-    assert.equal(post.excerpt.length, 168);
+    assert.equal(post.excerpt.length, 170);
+    assert.equal(post.seoDescription, `${"A".repeat(154)}…`);
+  });
+
+  it("normalizePost preserves HTML word boundaries during cleanup and SEO rebuild", () => {
+    const entry: InstaticEntry<InstaticPostCells> = {
+      id: "html-id",
+      tableSlug: "posts",
+      slug: "html-post",
+      status: "published",
+      cells: {
+        excerpt: "<p>Work<strong>flow</strong></p><div>tips<br/>today</div>",
+        seoDescription: "```js\nconsole.log('internal notes');\n```",
+        body: "<p>Auto<em>mate</em> the routine tasks.</p><p>Keep time<br>for the work that matters.</p>",
+      },
+    };
+    const baseUrl = "https://example.com";
+
+    assert.equal(normalizePost({ ...entry, cells: { excerpt: entry.cells.excerpt } }, baseUrl).excerpt, "Workflow tips today");
+    assert.equal(normalizePost(entry, baseUrl).seoDescription, "Automate the routine tasks. Keep time for the work that matters.");
   });
 
   it("normalizePost resolves relative CMS images, keeps WordPress host, and unwraps ktg.one proxies", () => {
