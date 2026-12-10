@@ -22,10 +22,14 @@ const KINDS: Kind[] = ["arches", "blob", "domes", "ring", "disc"];
 
 export function FloatingShapes() {
   const hostRef = useRef<HTMLDivElement>(null);
+  const plantARef = useRef<HTMLDivElement>(null);
+  const plantBRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    const plantA = plantARef.current;
+    const plantB = plantBRef.current;
+    if (!host || !plantA || !plantB) return;
     let disposed = false;
     let cleanup = () => {};
     let starting = false;
@@ -185,7 +189,23 @@ export function FloatingShapes() {
         if (dt <= 0 || dt > 9) return 0;
         return breeze.strength * Math.exp(-dt / 1.5) * Math.sin(dt * 2.1); // lean, rock back, settle (~3 s rocks)
       };
-      const root = document.documentElement;
+      // Perf: the breeze vars live on the two plant-shadow divs that read them, not on <html>. A custom
+      // property set on <html> is inherited, so writing it there re-styled every element on the page each
+      // frame, and the getBoundingClientRect/getComputedStyle reads below then forced that recalc to run
+      // synchronously. Writes are also skipped when the value has not changed: between gusts (dt > 9 s,
+      // over half the time) it sits at "0.0000", so those frames now do no style writes at all.
+      const breezeEls = [plantA, plantB] as const;
+      const lastBreeze = ["", ""];
+      const setBreeze = (i: 0 | 1, value: string) => {
+        if (lastBreeze[i] === value) return;
+        lastBreeze[i] = value;
+        breezeEls[i].style.setProperty(i === 0 ? "--breeze-a" : "--breeze-b", value);
+      };
+      const clearBreeze = () => {
+        plantA.style.removeProperty("--breeze-a");
+        plantB.style.removeProperty("--breeze-b");
+        lastBreeze[0] = lastBreeze[1] = "";
+      };
 
       const draw = (now: number) => {
         const t = reduce ? 0 : now / 1000;
@@ -193,11 +213,6 @@ export function FloatingShapes() {
           breeze.start = t;
           breeze.strength = 0.55 + Math.random() * 0.45;
           breeze.next = t + 12 + Math.random() * 14;
-        }
-        if (!reduce) {
-          // the plant shadows on the wall catch the same breeze (left one first)
-          root.style.setProperty("--breeze-b", gustAt(t, 0.05).toFixed(4));
-          root.style.setProperty("--breeze-a", gustAt(t, 0.9).toFixed(4));
         }
         pointer.x += ((reduce ? 0 : pointer.tx) - pointer.x) * 0.02; // lazy: the shapes take their time to notice you
         pointer.y += ((reduce ? 0 : pointer.ty) - pointer.y) * 0.02;
@@ -226,6 +241,12 @@ export function FloatingShapes() {
           }
           if (it.kind === "blob") anyBlob = true;
         }
+        if (!reduce) {
+          // the plant shadows on the wall catch the same breeze (left one first). Written after the
+          // layout reads above, so this frame's reads never wait on a style recalc.
+          setBreeze(1, gustAt(t, 0.05).toFixed(4));
+          setBreeze(0, gustAt(t, 0.9).toFixed(4));
+        }
         if (anyBlob && !reduce) {
           const p = blobGeo.attributes.position;
           for (let i = 0; i < p.count; i++) {
@@ -245,7 +266,7 @@ export function FloatingShapes() {
       function wake() { if (!frame && !document.hidden && items.length) frame = requestAnimationFrame(loop); }
       const onMotion = (e: MediaQueryListEvent) => {
         reduce = e.matches;
-        if (reduce) { root.style.removeProperty("--breeze-a"); root.style.removeProperty("--breeze-b"); }
+        if (reduce) clearBreeze();
       };
 
       resize();
@@ -268,8 +289,7 @@ export function FloatingShapes() {
         motionQuery.removeEventListener("change", onMotion);
         items.forEach((it) => scene.remove(it.group));
         disposables.forEach((d) => d.dispose());
-        root.style.removeProperty("--breeze-a");
-        root.style.removeProperty("--breeze-b");
+        clearBreeze();
         wall.geometry.dispose();
         (wall.material as import("three").Material).dispose();
         renderer.dispose();
@@ -289,8 +309,8 @@ export function FloatingShapes() {
   return (
     <>
       {/* Plant shadows on the wall: a blurred leafy branch from the top corners; they sway with the breeze (--breeze-*). */}
-      <div className="plant-shadow plant-shadow-a" aria-hidden="true" />
-      <div className="plant-shadow plant-shadow-b" aria-hidden="true" />
+      <div ref={plantARef} className="plant-shadow plant-shadow-a" aria-hidden="true" />
+      <div ref={plantBRef} className="plant-shadow plant-shadow-b" aria-hidden="true" />
       <div ref={hostRef} className="floating-shapes" aria-hidden="true" />
     </>
   );
