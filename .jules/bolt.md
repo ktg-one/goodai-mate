@@ -22,3 +22,7 @@
 ## 2026-10-17 - Optimize Sliding Window Timestamp Pruning and Client IP Parsing in Rate Limiter
 **Learning:** Calling `.filter()` on monotonically sorted timestamp arrays in sliding-window rate limiters creates $O(N)$ array allocations on every request check and sweep cycle. Because timestamps are pushed chronologically, expired entries are guaranteed to be at the array head, making in-place queue pruning (`shift()`) $O(1)$ for active windows with zero array allocation overhead. Additionally, parsing multi-hop proxy headers with `.map()` and `.filter()` creates unnecessary heap allocations per request compared to single-pass reverse iteration.
 **Action:** Replace `.filter()` array allocations with in-place queue `shift()` operations in rate limiting checks and sweep routines, and iterate backwards over `x-forwarded-for` header splits to extract client IP without intermediate array allocations.
+
+## 2026-12-10 - Per-frame CSS vars on <html> re-style the whole page
+**Learning:** `FloatingShapes` (site-wide rAF loop) wrote `--breeze-*` on `document.documentElement` every frame. Custom properties inherit, so each write invalidated every element's style, and the same frame's `getBoundingClientRect`/`getComputedStyle` reads forced that recalc synchronously. Only two divs used the vars.
+**Action:** In animation loops, set CSS vars on the element(s) that consume them, skip unchanged values, and write after layout reads. Grep for `documentElement.style.setProperty` inside rAF/scroll handlers first.
