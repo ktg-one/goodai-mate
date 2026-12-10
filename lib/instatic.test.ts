@@ -136,7 +136,8 @@ describe("lib/instatic.ts", () => {
   });
 
   it("rebuilds excerpts ending in an attached ellipsis and keeps a spaced ellipsis", () => {
-    const body = "This is a complete paragraph from the original post.";
+    // The body holds the whole word, so "incomplet" is a cut; "pause" is whole.
+    const body = "An incomplete summary is worse than none, so this paragraph replaces it.";
     for (const suffix of ["...", "…"]) {
       assert.equal(summarize({ body, excerpt: "An incomplet" + suffix }).excerpt, body);
       assert.equal(summarize({ body, excerpt: "A pause " + suffix }).excerpt, "A pause " + suffix);
@@ -391,5 +392,62 @@ describe("CMS fetch: timeout and no cached empty list", () => {
       throw new Error("network down");
     }) as typeof fetch;
     await assert.rejects(getPublishedPosts(), /network down/);
+  });
+
+  describe("excerpt cleanup", () => {
+    const baseUrl = "https://example.com";
+    const make = (cells: InstaticPostCells): InstaticEntry<InstaticPostCells> => ({
+      id: "x",
+      tableSlug: "posts",
+      slug: "x-post",
+      status: "published",
+      cells: { title: "Unrelated Heading", ...cells },
+    });
+
+    it("keeps language words that are ordinary prose", () => {
+      const excerpt = "Go further with the env you already have and ship sql reports in python each week.";
+      assert.equal(normalizePost(make({ excerpt }), baseUrl).excerpt, excerpt);
+    });
+
+    it("drops a language token only where a stripped rule or fence exposed it", () => {
+      const excerpt = "Set up the booking flow for your clinic today. === python print('hi') then go live this week.";
+      assert.equal(
+        normalizePost(make({ excerpt }), baseUrl).excerpt,
+        "Set up the booking flow for your clinic today. print('hi') then go live this week.",
+      );
+    });
+
+    it("leaves no stray punctuation from a Markdown link", () => {
+      const excerpt = "Read the [full checklist](https://example.com/list) before you start the rollout with your team.";
+      assert.equal(
+        normalizePost(make({ excerpt }), baseUrl).excerpt,
+        "Read the full checklist before you start the rollout with your team.",
+      );
+    });
+
+    it("keeps an authored teaser that ends in an ellipsis after a whole word", () => {
+      const excerpt = "Five admin jobs a voice agent can take off your plate, and the one it should never touch…";
+      const body = "Five admin jobs a voice agent can take off your plate, and the one it should never touch. Here is the list.";
+      const post = normalizePost(make({ excerpt, seoDescription: excerpt, body }), baseUrl);
+      assert.equal(post.excerpt, excerpt);
+      assert.equal(post.seoDescription, excerpt);
+    });
+
+    it("rebuilds an excerpt the CMS cut inside a word", () => {
+      const excerpt = "Most small clinics lose hours every week to phone tag and manual booking autom…";
+      const body = "Most small clinics lose hours every week to phone tag and manual booking automation gaps that nobody owns.";
+      assert.equal(normalizePost(make({ excerpt, body }), baseUrl).excerpt, body);
+    });
+
+    it("drops byline and Medium chrome lines without losing the prose under them", () => {
+      const body = [
+        "Sign in",
+        "by Kevin",
+        "Voice agents answer the phone while your team does the actual work on site.",
+        "Share",
+      ].join("\n");
+      const post = normalizePost(make({ excerpt: "!", body }), baseUrl);
+      assert.equal(post.excerpt, "Voice agents answer the phone while your team does the actual work on site.");
+    });
   });
 });

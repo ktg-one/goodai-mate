@@ -50,6 +50,11 @@ export function getInstaticBaseUrl(): string {
   return raw.replace(/\/+$/, "");
 }
 
+/** The CMS posts endpoint, shared with scripts/mirror-blog-images.mjs. */
+export function getInstaticPostsEndpoint(baseUrl: string = getInstaticBaseUrl()): string {
+  return `${baseUrl}/admin/api/cms/plugins/goodai.content-api/runtime/posts`;
+}
+
 const LANGUAGE_TOKENS = [
   "python3",
   "python",
@@ -220,13 +225,28 @@ function buildExcerptFromBody(body: string, title?: string): string {
   return paragraphs.find((paragraph) => paragraph.split(/\s+/).length >= 8) || paragraphs[0] || "";
 }
 
-function shouldRebuildFromBody(original: string, cleaned: string, title?: string): boolean {
+/**
+ * True when an excerpt ending in an attached ellipsis was cut inside a word.
+ * The text alone cannot tell "automat…" (cut) from "never touch…" (an
+ * authored teaser), so ask the body: the last word is a cut when the body has
+ * it only as the start of a longer word, and whole when the body has it whole.
+ * A word the body lacks entirely is treated as authored and kept.
+ */
+function endsMidWord(cleaned: string, bodyText: string): boolean {
+  const ellipsis = /(?:\.\.\.|…)$/.exec(cleaned);
+  if (!ellipsis) return false;
+  const word = /([\p{L}\p{N}]+)$/u.exec(cleaned.slice(0, ellipsis.index))?.[1];
+  if (!word || !bodyText) return false;
+  // word holds only letters and digits, so it is safe inside a RegExp as is
+  if (new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, "iu").test(bodyText)) return false;
+  return new RegExp(`(?<![\\p{L}\\p{N}])${word}[\\p{L}\\p{N}]`, "iu").test(bodyText);
+}
+
+function shouldRebuildFromBody(original: string, cleaned: string, title: string | undefined, bodyText: string): boolean {
   if (original.length === 0) return false;
   const lossRatio = (original.length - cleaned.length) / original.length;
   if (lossRatio > 0.2) return true;
-  // Rebuild when the character immediately before the ellipsis is a letter or digit.
-  const ellipsis = /(?:\.\.\.|…)$/.exec(cleaned);
-  if (ellipsis && /[a-zA-Z0-9]$/.test(cleaned.slice(0, ellipsis.index))) return true;
+  if (endsMidWord(cleaned, bodyText)) return true;
   // Rebuild if cleaned excerpt is shorter than 60 characters AND something was actually cleaned
   // (avoids rebuilding valid but short CMS excerpts)
   if (lossRatio > 0 && cleaned.length < 60) return true;
@@ -291,9 +311,10 @@ export function normalizePost(entry: InstaticEntry<InstaticPostCells>, baseUrl: 
   const body = String(cells.body || "");
   const rawExcerpt = String(cells.excerpt || cells.seoDescription || "");
   let cleaned = cleanExcerptText(rawExcerpt);
+  const bodyText = body ? cleanExcerptText(body) : "";
 
   // Rebuild from body if no summary was supplied or the supplied text is damaged
-  if (body && (!rawExcerpt || shouldRebuildFromBody(rawExcerpt, cleaned, title))) {
+  if (body && (!rawExcerpt || shouldRebuildFromBody(rawExcerpt, cleaned, title, bodyText))) {
     const bodyExcerpt = buildExcerptFromBody(body, title);
     cleaned = cleanExcerptText(bodyExcerpt);
   }
@@ -307,7 +328,7 @@ export function normalizePost(entry: InstaticEntry<InstaticPostCells>, baseUrl: 
   let seoCleaned = seoSource ? cleanExcerptText(seoSource) : cleaned;
 
   // Rebuild seoDescription from body if needed
-  if (shouldRebuildFromBody(seoSource, seoCleaned, title) && body) {
+  if (shouldRebuildFromBody(seoSource, seoCleaned, title, bodyText) && body) {
     const bodyExcerpt = buildExcerptFromBody(body, title);
     seoCleaned = cleanExcerptText(bodyExcerpt);
   }
@@ -340,7 +361,7 @@ export async function fetchPublishedPosts(
   fetchImpl: typeof fetch = fetch
 ): Promise<BlogPost[]> {
   const baseUrl = getInstaticBaseUrl();
-  const endpoint = `${baseUrl}/admin/api/cms/plugins/goodai.content-api/runtime/posts`;
+  const endpoint = getInstaticPostsEndpoint(baseUrl);
   const res = await fetchImpl(endpoint, {
     method: "GET",
     headers: { Accept: "application/json" },

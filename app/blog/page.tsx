@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { getPublishedPosts } from "@/lib/instatic";
 import { localBlogImage } from "@/lib/blog-images";
 import { SURVEY_URL } from "@/lib/links";
+import { Reveal } from "@/components/studio/Reveal";
 import { ogDefaults, twitterDefaults } from "@/lib/seo";
 
 export const revalidate = 60;
@@ -27,30 +28,33 @@ export const metadata = {
 
 function WavyDivider() {
   return (
-    <div className="blog-wavy-divider" aria-hidden="true">
-      <svg viewBox="0 0 600 28" fill="none" preserveAspectRatio="none">
-        <path
-          d="M0 8 C 75 2, 150 15, 225 8 C 300 1, 375 15, 450 8 C 525 1, 565 13, 600 7"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-        />
-        <path
-          d="M0 16 C 80 22, 160 9, 240 16 C 320 23, 400 10, 480 16 C 540 21, 575 12, 600 15"
-          stroke="currentColor"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-          className="wave-accent"
-        />
-        <path
-          d="M40 23 C 130 18, 210 26, 300 22 C 390 18, 470 25, 560 21"
-          stroke="currentColor"
-          strokeWidth="0.9"
-          strokeLinecap="round"
-          opacity="0.45"
-        />
-      </svg>
-    </div>
+    // Reveal wipes the lines in left to right (globals.css "Blog index motion").
+    <Reveal className="blog-wavy-divider">
+      <div className="blog-wavy-wipe" aria-hidden="true">
+        <svg viewBox="0 0 600 28" fill="none" preserveAspectRatio="none">
+          <path
+            d="M0 8 C 75 2, 150 15, 225 8 C 300 1, 375 15, 450 8 C 525 1, 565 13, 600 7"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+          />
+          <path
+            d="M0 16 C 80 22, 160 9, 240 16 C 320 23, 400 10, 480 16 C 540 21, 575 12, 600 15"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            className="wave-accent"
+          />
+          <path
+            d="M40 23 C 130 18, 210 26, 300 22 C 390 18, 470 25, 560 21"
+            stroke="currentColor"
+            strokeWidth="0.9"
+            strokeLinecap="round"
+            opacity="0.45"
+          />
+        </svg>
+      </div>
+    </Reveal>
   );
 }
 
@@ -60,51 +64,54 @@ export default async function BlogIndexPage() {
 
   return (
     <article className="detail-page shell blog-page">
-      <Link href="/" className="back-link">
-        <ArrowLeft size={17} />
-        Back to Good’Ai
-      </Link>
+      {/* Above the fold: plays once the Preloader exits. */}
+      <Reveal className="blog-intro">
+        <Link href="/" className="back-link">
+          <ArrowLeft size={17} />
+          Back to Good’Ai
+        </Link>
 
-      <header className="blog-hero">
-        <div className="blog-hero-copy">
-          <div className="blog-pill-row">
-            <span className="blog-pill blog-pill-coral">Blog</span>
-            <span className="blog-pill blog-pill-sage">Perth, WA</span>
-            <span className="blog-pill">{posts.length} posts</span>
+        <header className="blog-hero">
+          <div className="blog-hero-copy">
+            <div className="blog-pill-row">
+              <span className="blog-pill blog-pill-coral">Blog</span>
+              <span className="blog-pill blog-pill-sage">Perth, WA</span>
+              <span className="blog-pill">{posts.length} posts</span>
+            </div>
+            <h1>
+              The Good’Ai blog.
+              <br />
+              <em>We test it first.</em>
+            </h1>
+            <p className="blog-hero-lead">
+              Whenever we build a workflow, test a tool, or find a faster way to sort the boring stuff, we write it down here. Plain English, real numbers, no hype — so you can knock off early.
+            </p>
           </div>
-          <h1>
-            The Good’Ai blog.
-            <br />
-            <em>We test it first.</em>
-          </h1>
-          <p className="blog-hero-lead">
-            Whenever we build a workflow, test a tool, or find a faster way to sort the boring stuff, we write it down here. Plain English, real numbers, no hype — so you can knock off early.
-          </p>
-        </div>
 
-        <div className="blog-hero-art" aria-hidden="true">
-          <div className="blog-blob blog-blob-1" />
-          <div className="blog-blob blog-blob-2" />
-          <div className="blog-blob blog-blob-3" />
-          <div className="blog-sun-motif" />
-          <Image
-            src="/images/drawings/arch.svg"
-            alt=""
-            width={340}
-            height={420}
-            className="blog-arch-bg"
-            unoptimized
-          />
-          <Image
-            src="/images/drawings/branch.svg"
-            alt=""
-            width={190}
-            height={520}
-            className="blog-branch-overlay"
-            unoptimized
-          />
-        </div>
-      </header>
+          <div className="blog-hero-art" aria-hidden="true">
+            <div className="blog-blob blog-blob-1" />
+            <div className="blog-blob blog-blob-2" />
+            <div className="blog-blob blog-blob-3" />
+            <div className="blog-sun-motif" />
+            <Image
+              src="/images/drawings/arch.svg"
+              alt=""
+              width={340}
+              height={420}
+              className="blog-arch-bg"
+              unoptimized
+            />
+            <Image
+              src="/images/drawings/branch.svg"
+              alt=""
+              width={190}
+              height={520}
+              className="blog-branch-overlay"
+              unoptimized
+            />
+          </div>
+        </header>
+      </Reveal>
 
       <WavyDivider />
 
@@ -115,7 +122,7 @@ export default async function BlogIndexPage() {
       ) : (
         <>
           {featured && (
-            <section className="blog-featured" aria-label="Latest blog post">
+            <Reveal as="section" className="blog-featured" aria-label="Latest blog post">
               <Link
                 href={`/blog/${featured.slug}`}
                 className={`blog-featured-card${featured.coverImage ? "" : " blog-featured-card-no-art"}`}
@@ -150,10 +157,10 @@ export default async function BlogIndexPage() {
                   </span>
                 </div>
               </Link>
-            </section>
+            </Reveal>
           )}
 
-          <div className="blog-grid">
+          <Reveal className="blog-grid">
             {rest.map((post) => (
               <Link href={`/blog/${post.slug}`} key={post.id} className="blog-card">
                 <div className="flex flex-1 flex-col">
@@ -186,13 +193,14 @@ export default async function BlogIndexPage() {
                 </span>
               </Link>
             ))}
-          </div>
+          </Reveal>
         </>
       )}
 
       <WavyDivider />
 
-      <aside className="detail-aside blog-cta">
+      {/* detail-aside: reuses the service-page aside entrance (lift + controls hidden until in). */}
+      <Reveal as="aside" className="detail-aside blog-cta">
         <div className="blog-pill-row">
           <span className="blog-pill blog-pill-coral">Stay in the loop</span>
         </div>
@@ -204,7 +212,7 @@ export default async function BlogIndexPage() {
           Subscribe to newsletter
           <ArrowUpRight size={17} />
         </Link>
-      </aside>
+      </Reveal>
     </article>
   );
 }

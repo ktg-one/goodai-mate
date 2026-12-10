@@ -11,7 +11,8 @@
     "lint:motion": "node scripts/ktg-lint.mjs",
     "check": "bun run lint && bun run lint:motion && bun run test",
     "test": "node --test --experimental-strip-types \"lib/*.test.ts\" \"lib/goodie/*.test.ts\" \"tests/*.test.ts\"",
-    "doctor": "bunx react-doctor@latest"
+    "doctor": "bunx react-doctor@latest",
+    "blog:mirror": "node scripts/mirror-blog-images.mjs"
   },
   "dependencies": {
     "@designcodeio/threeui": "^1.2.0",
@@ -57,6 +58,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.3",
     "oxlint": "^1.86.0",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4",
     "typescript": "5.9.3"
   }
