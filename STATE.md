@@ -1,9 +1,13 @@
 ---
-updated: 2026-12-09
+updated: 2026-12-10
 by: Codex
 surface: goodai-studio
 ---
 # STATE: goodai-studio
+
+## Contact interview accessibility
+
+Keyboard navigation exposes the current question number with the focused question heading. Verified forward and back in Chrome at 390px and 1440px. All 143 tests and the production build passed. Lint reported zero errors.
 
 ## Blog index motion
 

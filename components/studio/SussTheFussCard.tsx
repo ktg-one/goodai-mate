@@ -158,7 +158,7 @@ export function SussTheFussCard() {
         <AnimatePresence mode="wait" initial={false}>
           {question ? (
             <m.div key={question.key} role="group" aria-labelledby="suss-question-title" className="suss-step suss-question" {...slide}>
-              <h2 id="suss-question-title" ref={setHeading} tabIndex={-1} className="suss-question-title">
+              <h2 id="suss-question-title" aria-describedby="suss-progress-label" ref={setHeading} tabIndex={-1} className="suss-question-title">
                 {question.title}
               </h2>
               {question.hint && <p className="step-optional">{question.hint}</p>}
