@@ -163,8 +163,9 @@
     "id": "blog-post",
     "component": "app/blog/[slug]/page.tsx",
     "type": "scroll/fade-in",
-    "status": "pending",
-    "live": true
+    "status": "completed",
+    "live": true,
+    "notes": "Reveal (waits for Preloader exit, 85vh trigger) on article intro, wavy dividers, segmented body sections, and newsletter CTA aside. Intro cascades back link, header card lift from 0.985 anchored at top, pills/h1/lead rise, and arched cover art scaling from 0.95 while the cover image settles from 1.08 over 1.8s; 50ms stagger capped at 300ms. Markdown blocks partition cleanly at h2/rule boundaries (and every 4 non-heading blocks) while still rendering through shared lib/blog-render.ts; each section staggers in at 50ms (max 300ms), blockquotes slide softly from the coral border, figures/tables scale from >= 0.97, and top/in-body/bottom wavy dividers wipe left to right via GPU transforms only (1.6s). CTA aside reuses detail-aside entrance with inert control locking during reveal. Individual translate/scale properties keep 150ms hover states and 1s cover zoom independent. Reduced motion and no-JS show the finished article; 6s CSS failsafe covers stalled hydration."
   },
   {
     "id": "contact-page-header",

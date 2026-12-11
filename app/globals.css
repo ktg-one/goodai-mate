@@ -3168,7 +3168,8 @@ a.stack-card:focus-visible {
   overflow: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .blog-page {
+  .blog-page,
+  .blog-article {
     --blog-move: 1.2s cubic-bezier(0.16, 1, 0.3, 1);
     --blog-fade: 0.8s cubic-bezier(0.16, 1, 0.3, 1);
     --blog-draw: 1.6s cubic-bezier(0.65, 0, 0.35, 1);
@@ -3281,6 +3282,106 @@ a.stack-card:focus-visible {
     transition: opacity var(--blog-fade) var(--d, 0s), translate var(--blog-move) var(--d, 0s),
       border-color var(--blog-hover), transform var(--blog-hover), box-shadow var(--blog-hover);
   }
+
+  /* ---- Blog post motion (app/blog/[slug]/page.tsx, Reveal) ----
+     Entrances use the individual `translate`/`scale` properties so hover `transform` stays independent.
+     Article sections split on h2/rule boundaries and trigger at 85vh via Reveal; 50ms stagger capped at 300ms. */
+  .blog-article .blog-arch-sketch {
+    transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .blog-article .blog-article-arch:hover .blog-arch-sketch {
+    transform: scale(1.04);
+  }
+  .blog-article .blog-body a {
+    transition: opacity var(--blog-hover);
+  }
+  .blog-article .blog-body a:is(:hover, :focus-visible) {
+    opacity: 0.78;
+  }
+  .blog-article .blog-cta .button > svg {
+    transition: transform var(--blog-hover);
+  }
+  .blog-article .blog-cta .button:is(:hover, :focus-visible) > svg {
+    transform: translate(2px, -2px);
+  }
+
+  /* Delays: one sequence per Reveal block. */
+  .blog-article-intro > .back-link { --d: 0s; }
+  .blog-article-intro .blog-article-header { --d: 0.05s; transform-origin: 50% 0; }
+  .blog-article-intro .blog-article-header .blog-pill-row { --d: 0.1s; }
+  .blog-article-intro .blog-article-header h1 { --d: 0.15s; }
+  .blog-article-intro .blog-article-header .blog-lead { --d: 0.2s; }
+  .blog-article-intro .blog-article-art { --d: 0.25s; transform-origin: 50% 50%; }
+  .blog-article-intro .blog-article-arch .blog-arch-sketch { --d: 0.25s; }
+  .blog-article-section > :nth-child(2) { --d: 0.05s; }
+  .blog-article-section > :nth-child(3) { --d: 0.1s; }
+  .blog-article-section > :nth-child(4) { --d: 0.15s; }
+  .blog-article-section > :nth-child(5) { --d: 0.2s; }
+  .blog-article-section > :nth-child(6) { --d: 0.25s; }
+  .blog-article-section > :nth-child(n + 7) { --d: 0.3s; }
+  .blog-article-section > .blog-figure,
+  .blog-article-section > .blog-table-wrap {
+    transform-origin: 50% 0;
+  }
+
+  /* Hidden start. Scripting-gated, so with no JS everything stays visible. */
+  @media (scripting: enabled) {
+    .blog-article-intro:not([data-reveal="in"], [data-reveal="shown"]) > .back-link {
+      opacity: 0;
+      translate: -16px 0;
+    }
+    .blog-article-intro:not([data-reveal="in"], [data-reveal="shown"]) .blog-article-header {
+      opacity: 0;
+      translate: 0 28px;
+      scale: 0.985;
+    }
+    .blog-article-intro:not([data-reveal="in"], [data-reveal="shown"]) :is(.blog-article-header .blog-pill-row, .blog-article-header h1, .blog-article-header .blog-lead) {
+      opacity: 0;
+      translate: 0 18px;
+    }
+    .blog-article-intro:not([data-reveal="in"], [data-reveal="shown"]) .blog-article-art {
+      opacity: 0;
+      scale: 0.95;
+    }
+    .blog-article-intro:not([data-reveal="in"], [data-reveal="shown"]) .blog-article-arch .blog-arch-sketch {
+      scale: 1.08;
+    }
+    .blog-article-section:not([data-reveal="in"], [data-reveal="shown"]) > * {
+      opacity: 0;
+      translate: 0 22px;
+    }
+    .blog-article-section:not([data-reveal="in"], [data-reveal="shown"]) > blockquote {
+      opacity: 0;
+      translate: -12px 14px;
+    }
+    .blog-article-section:not([data-reveal="in"], [data-reveal="shown"]) > .blog-figure {
+      opacity: 0;
+      translate: 0 24px;
+      scale: 0.97;
+    }
+    .blog-article-section:not([data-reveal="in"], [data-reveal="shown"]) > .blog-table-wrap {
+      opacity: 0;
+      translate: 0 20px;
+      scale: 0.985;
+    }
+
+    /* Failsafe: if the page never hydrates (no data-reveal at all), show everything after 6s. */
+    .blog-article-intro:not([data-reveal]) :is(.back-link, .blog-article-header, .blog-article-header .blog-pill-row, .blog-article-header h1, .blog-article-header .blog-lead, .blog-article-art, .blog-article-arch .blog-arch-sketch),
+    .blog-article-section:not([data-reveal]) > * {
+      animation: blog-reveal-failsafe 1.2s ease-out 6s forwards;
+    }
+  }
+
+  /* In: slow transitions to the finished (server) state. */
+  [data-reveal="in"].blog-article-intro :is(.back-link, .blog-article-header, .blog-article-header .blog-pill-row, .blog-article-header h1, .blog-article-header .blog-lead, .blog-article-art) {
+    transition: opacity var(--blog-fade) var(--d, 0s), translate var(--blog-move) var(--d, 0s), scale var(--blog-move) var(--d, 0s);
+  }
+  [data-reveal="in"].blog-article-intro .blog-article-arch .blog-arch-sketch {
+    transition: scale 1.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s), transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  [data-reveal="in"].blog-article-section > * {
+    transition: opacity var(--blog-fade) var(--d, 0s), translate var(--blog-move) var(--d, 0s), scale var(--blog-move) var(--d, 0s);
+  }
 }
 @keyframes blog-reveal-failsafe {
   to {
@@ -3344,6 +3445,14 @@ a.stack-card:focus-visible {
   color: var(--blog-ink);
 }
 .blog-body > * {
+  min-width: 0;
+}
+.blog-article-section {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.blog-article-section > * {
   min-width: 0;
 }
 .blog-body h2 {
