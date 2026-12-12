@@ -1,9 +1,15 @@
 ---
-updated: 2026-12-10
-by: Codex
+updated: 2026-12-11
+by: Antigravity
 surface: goodai-studio
 ---
 # STATE: goodai-studio
+
+## Blog post motion
+
+On `/blog/[slug]`, the article intro plays once the preloader exits: back link, header card lift from 0.985 anchored at the top, pills/headline/lead rise in a 50ms stagger, and arched cover art scales in from 0.95 while its cover photo settles from 1.08 over 1.8s. Top, in-body, and bottom wavy dividers wipe left to right over 1.6s using GPU transforms only (counter-sliding wipe box and SVG, preserving `role="separator"` via `Reveal`). Article body blocks stay on the shared `lib/blog-render.ts` renderer and group cleanly at `h2`/rule boundaries (and at most 4 consecutive non-heading blocks) into `Reveal` sections triggered at 85vh, staggering children by 50ms (capped at 300ms) with subtle blockquote pull-in and figure/table settle. The newsletter CTA aside reuses the service-page `detail-aside` reveal with `data-reveal-controls` locking controls until settled. Entrances use individual `translate`/`scale` properties so 150ms hover micro-interactions and the 1s cover zoom stay independent. Reduced motion and disabled JavaScript show the finished article immediately, with a 6s CSS failsafe for stalled hydration.
+
+Checks: `bun run lint` (0 errors, 46 pre-existing warnings, 0 added), `bun run lint:motion` passed, `tests/*.test.ts` (57/57 passed), `lib/*.test.ts` + `lib/goodie/*.test.ts` (91/92 passed — 1 pre-existing Windows failure in `lib/blog-images.test.ts`), and `bun run build` passed (35/35 pages including 16 `/blog/[slug]` SSG pages). Verified in live Chromium at 1440px and 390px with screenshots, scroll trigger/transition checks, and keyboard focus check. Pending in `.animation-progress.json`: `not-found` (`app/not-found.tsx`).
 
 ## Contact interview accessibility
 
