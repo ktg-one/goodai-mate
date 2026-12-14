@@ -7,7 +7,7 @@ surface: goodai-studio
 
 ## Homepage hero, fully ScrollTrigger (branch `claude/hero-scrolltrigger`)
 
-The whole hero now runs on one pinned, scrubbed ScrollTrigger timeline (Kev, 2026-12-14): plant, spiral and arrow come in, one held beat, then art and words leave last in first out. Steps are placed with labels and relative positions, one beat each, and the pin length is computed from the timeline (`VIEWPORTS_PER_BEAT`), so nothing is counted by hand. Kev has his own way to avoid counting timings that isn't written down in the repo yet; swap it in when he shares it. Mobile draws the spiral on scroll with no pin and no timer.
+The whole hero now runs on one pinned, scrubbed ScrollTrigger timeline (Kev, 2026-12-14): plant, spiral and arrow come in, one held beat, then the art leaves last in first out while the words lift and stay readable. Steps are placed with labels and relative positions, one beat each, and the pin length is computed from the timeline (`VIEWPORTS_PER_BEAT`), so nothing is counted by hand. Kev has his own way to avoid counting timings that isn't written down in the repo yet; swap it in when he shares it. Mobile draws the spiral on scroll with no pin and no timer.
 
 ## Site-wide GSAP and polish (merged to `main` 2026-12-14, PR #362)
 

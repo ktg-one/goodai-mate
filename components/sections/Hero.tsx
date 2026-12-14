@@ -65,7 +65,7 @@ export function Hero() {
         const spiralLine = q<SVGPathElement>(".hero-study-line");
         const handnotePath = q<SVGPathElement>(".hero-handnote svg path");
         const branch = branchRef.current;
-        // Exit order for the words: last in, first out.
+        // Lift order for the words: bottom line first, headline last.
         const words = gsap.utils.toArray<HTMLElement>(
           [".hero-bottom", ".hero-button", ".hero-description", ".hero-line"].flatMap((sel) =>
             Array.from(scope.querySelectorAll<HTMLElement>(sel)).reverse()
@@ -107,8 +107,8 @@ export function Hero() {
         // Act 2, hold: one empty beat, so the finished hero reads before anything leaves.
         master.addLabel("hold", ">").to({}, {}, "hold");
 
-        // Act 3, out: everything leaves in reverse order of arrival, scrubbed with the pin, so the
-        // hero's bottom edge never slices a shape off as it unpins.
+        // Act 3, out: the art leaves in reverse order of arrival, scrubbed with the pin, so the
+        // hero's bottom edge never slices a shape off as it unpins. The words lift with it.
         master.addLabel("out", ">");
         if (handnote) master.to(handnote, { opacity: 0, y: -12, ease: "power1.in" }, "out");
         if (spiralLine) {
@@ -118,7 +118,9 @@ export function Hero() {
         if (study) master.to(study, { rotation: 20, scale: 1.1, opacity: 0, ease: "power1.in" }, "<");
         if (branch) master.to(branch, { opacity: 0, y: -40, scale: 1.03, ease: "power1.in" }, "<");
         if (words.length) {
-          master.to(words, { opacity: 0, y: -36, ease: "power1.in", stagger: { amount: 0.6 } }, "<0.2");
+          // The words lift as the art leaves but stay readable: fading them too left an empty paper
+          // panel scrolling past once the pin let go.
+          master.to(words, { y: -48, ease: "power1.inOut", stagger: { amount: 0.6 } }, "<0.2");
         }
 
         // 2. ScrollTrigger box, start and end
@@ -140,16 +142,7 @@ export function Hero() {
           invalidateOnRefresh: true,
         });
 
-        // A keyboard user tabbing into the hero after it has started to leave gets the readable middle back.
-        const onFocus = () => {
-          if (master.progress() > master.labels.out / master.duration()) {
-            window.scrollTo({ top: trigger.start + (trigger.end - trigger.start) * (master.labels.hold / master.duration()) });
-          }
-        };
-        scope.addEventListener("focusin", onFocus);
-
         return () => {
-          scope.removeEventListener("focusin", onFocus);
           trigger.kill();
           master.kill();
           gsap.set([branch, spiralLine, study, handnote, handnotePath, ...words].filter(Boolean), { clearProps: "all" });

@@ -42,7 +42,7 @@ None in the ledger. Candidates: `/admin-engine` header, `/demo`.
 - **Desktop (761px+):** one paused timeline driven by one pinned, scrubbed ScrollTrigger. Acts are labels (`in`, `hold`, `out`). Every step is one beat (`duration: 1`) placed relative to the step before (`">"`, `"<"`, `"<0.3"`), so no position is a counted number. The pin length is the timeline's own duration × `VIEWPORTS_PER_BEAT` (0.5) × viewport height, so adding a step re-times the hero by itself (2.8 viewports today).
   - in: plant unfurls, spiral draws while the study turns, then the arrow note writes itself
   - hold: one empty beat, the finished hero reads
-  - out: arrow note, spiral, study and plant leave, then the words, last in first out (bottom line, button, description, "More life.", "Good work.")
-- **Words:** readable at scroll 0 (they only leave), so a visitor who never scrolls still sees the whole hero. Tabbing into the hero after it has started to leave scrolls back to the held middle.
+  - out: arrow note, spiral, study and plant leave, last in first out, while the words lift 48px in a stagger (bottom line first, headline last). The words never fade: fading them left an empty paper panel scrolling past after the pin let go.
+- **Words:** readable the whole way, so a visitor who never scrolls still sees the whole hero and keyboard focus is never on something invisible.
 - **Mobile (760px and under):** no pin and no timer; the spiral draws over the first 60% of a viewport of scroll.
 - **Removed:** the timer that drew the mobile spiral after the intro (`whenIntroDone`).
