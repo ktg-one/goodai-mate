@@ -1,9 +1,15 @@
 ---
-updated: 2026-12-11
-by: Antigravity
+updated: 2026-12-14
+by: Claude (thread)
 surface: goodai-studio
 ---
 # STATE: goodai-studio
+
+## Site-wide GSAP and polish (branch `claude/gsap-site-polish`)
+
+GSAP now runs on every page, not just the homepage story: `components/studio/ScrollFx.tsx` (mounted in the layout) lifts the footer wordmark on every page, drifts decor (`data-drift`), draws a reading-progress line on blog posts and policy pages, draws policy heading rules and plays the 404 intro. Desktop brand shapes (`PageShapes.tsx`) now float on service, blog, contact, policy and 404 pages; phones load no three.js for them. The splash plays once per browser session instead of 2.2s on every hard load. `/contact` is centred; the service-page CTA card is sticky from 1024px.
+
+Checks: `bun run check` (0 errors, 152 tests) and `bun run build` pass. Details in `docs/ANIMATION-LOG.md`.
 
 ## Blog post motion
 

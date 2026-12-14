@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, PhoneCall } from "lucide-react";
+import { ArrowLeft, PhoneCall } from "lucide-react";
 import { PHONE_DISPLAY, PHONE_HREF } from "@/lib/links";
 import { SussTheFussCard } from "@/components/studio/SussTheFussCard";
+import { PageShapes } from "@/components/studio/PageShapes";
 import type { Metadata } from "next";
 import { ogDefaults, twitterDefaults } from "@/lib/seo";
 
@@ -16,9 +17,11 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
+  // No background of its own: the site paper shows through, with the brand shapes and plant shadows behind.
   return (
-    <div className="min-h-[100dvh] bg-brand-paper text-brand-ink py-16 px-4">
-      <div className="mx-auto max-w-5xl">
+    <div className="min-h-[100dvh] text-brand-ink py-16 px-4">
+      <div className="contact-page">
+        <PageShapes set="contact" />
         <Link href="/" className="back-link">
           <ArrowLeft size={17} />
           Back to Good’Ai

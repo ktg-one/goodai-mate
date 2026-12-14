@@ -34,7 +34,10 @@ export function FloatingShapes() {
     let cleanup = () => {};
     let starting = false;
     let tries = 0;
-    const hasAnchors = () => !!document.querySelector("[data-float-shape]");
+    // Only anchors that are displayed count: the inner pages' anchors (PageShapes.tsx) are hidden on phones,
+    // and there three.js should never download.
+    const hasAnchors = () =>
+      Array.from(document.querySelectorAll<HTMLElement>("[data-float-shape]")).some((el) => el.getClientRects().length > 0);
 
     // Nothing loads (no three.js download, no WebGL context) until a page actually has an anchor.
     const start = async () => {

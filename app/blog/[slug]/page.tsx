@@ -7,6 +7,7 @@ import { parseBlocks, type Block } from "@/lib/blog-markdown";
 import { renderBlocks } from "@/lib/blog-render";
 import { SURVEY_URL } from "@/lib/links";
 import { Reveal } from "@/components/studio/Reveal";
+import { PageShapes } from "@/components/studio/PageShapes";
 import { ogDefaults, twitterDefaults } from "@/lib/seo";
 
 export const revalidate = 60;
@@ -125,7 +126,8 @@ export default async function BlogPostPage({ params }: Props) {
   const segments = post.body ? groupArticleSegments(parseBlocks(post.body, post.title)) : [];
 
   return (
-    <article className="detail-page shell blog-article">
+    <article className="detail-page shell blog-article" data-reading-progress="">
+      <PageShapes set="blog" />
       {/* Above the fold: plays once the Preloader exits. */}
       <Reveal className="blog-article-intro">
         <Link href="/blog" className="back-link">
@@ -150,7 +152,7 @@ export default async function BlogPostPage({ params }: Props) {
 
           {post.coverImage && (
             <div className="blog-article-art">
-              <span className="blog-sun-crop" aria-hidden="true" />
+              <span className="blog-sun-crop" aria-hidden="true" data-drift="0.28" />
               <div className="blog-article-arch">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

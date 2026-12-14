@@ -3947,3 +3947,76 @@ a.stack-card:focus-visible {
     transition: none !important;
   }
 }
+
+/* ── Site-wide GSAP layer (components/studio/ScrollFx.tsx, 2026-12-14) ─────────────────────────── */
+/* A repeat load in the same session skips the splash: lib/preloader.ts marks <html> before first paint. */
+html[data-preloader-seen="true"] [data-preloader] { display: none; }
+
+/* Reading progress on blog posts and the policy pages: one rust line along the top edge, drawn by GSAP. */
+.reading-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: 3px;
+  background: var(--rust);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+/* [data-rule-draw] headings: a short rust rule under the heading. GSAP scrubs --rule from 0 to 1;
+   without JS or with reduced motion it is simply drawn (--rule defaults to 1). */
+[data-rule-draw]::after, .policy h2::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 2px;
+  margin-top: 12px;
+  background: var(--rust);
+  transform: scaleX(var(--rule, 1));
+  transform-origin: 0 50%;
+}
+
+/* [data-gsap-intro] parts wait unseen until the Preloader hands over, then GSAP raises them.
+   Scripting off or reduced motion: never hidden. Stalled hydration: the failsafe shows them after 6s. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  html:not([data-preloader-ready="true"]) [data-gsap-intro] [data-intro] {
+    opacity: 0;
+    animation: gsap-intro-failsafe 0.6s ease 6s forwards;
+  }
+}
+@keyframes gsap-intro-failsafe { to { opacity: 1; } }
+
+/* Floating brand shapes on the inner pages (components/studio/PageShapes.tsx). The wrapper spans the full
+   viewport width behind the page's copy (html/body already clip overflow-x); each anchor sits at a share
+   of the page's height, bleeding off an edge. Phones get none, so three.js never loads there. */
+.page-shapes {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  pointer-events: none;
+}
+.page-shape-1 { top: 4%; right: -3vw; height: 26vh; }
+.page-shape-2 { top: 44%; left: -4vw; height: 15vh; }
+.page-shape-3 { top: 80%; right: 2vw; height: 11vh; }
+.page-shapes-blog .page-shape-1 { top: 2%; right: auto; left: -5vw; height: 22vh; }
+.page-shapes-blog .page-shape-2 { top: 38%; left: auto; right: -4vw; height: 12vh; }
+.page-shapes-contact .page-shape-1 { top: 10%; right: 3vw; height: 24vh; }
+.page-shapes-contact .page-shape-2 { top: 62%; left: -3vw; height: 18vh; }
+.page-shapes-lost .page-shape-1 { top: 6%; right: 6vw; height: 20vh; }
+.page-shapes-lost .page-shape-2 { top: 34%; left: 4vw; height: 24vh; }
+.page-shapes-lost .page-shape-3 { top: 76%; right: 12vw; height: 9vh; }
+@media (max-width: 760px) { .page-shapes { display: none; } }
+
+/* Page containers that hold PageShapes. */
+.detail-page, .policy, .not-found, .contact-page { position: relative; }
+
+/* Contact: the form card, back link and phone line share one centred column (was hugging the left at desktop). */
+.contact-page { max-width: 860px; margin-inline: auto; }
+
+/* Service pages: the "Scoped to your business" card stays in view beside the copy on wide screens. */
+@media (min-width: 1024px) {
+  .detail-grid > .detail-aside { position: sticky; top: 128px; }
+}

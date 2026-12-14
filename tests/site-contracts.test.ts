@@ -113,6 +113,41 @@ test("Preloader fails open: JS wait is capped and CSS hides the loader if JS nev
   assert.match(css, /@keyframes preloader-failsafe\s*\{[^}]*visibility:\s*hidden/, "failsafe keyframes must hide the overlay");
 });
 
+test("Preloader plays once per session: the pre-paint script, the CSS and the component share one key", async () => {
+  const { PRELOADER_SEEN_KEY, PRELOADER_SEEN_SCRIPT } = await import("../lib/preloader.ts");
+  const preloader = readFileSync(new URL("../components/ui/Preloader.tsx", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.ok(PRELOADER_SEEN_SCRIPT.includes(JSON.stringify(PRELOADER_SEEN_KEY)), "the inline script must read the same key");
+  assert.match(preloader, /sessionStorage\.setItem\(PRELOADER_SEEN_KEY/, "the splash must mark the session when it finishes");
+  assert.match(preloader, /preloaderSeen === "true"[\s\S]{0,400}preloaderReady = "true"/, "a repeat load must hand over to Reveal/ScrollFx at once");
+  assert.match(layout, /__html: PRELOADER_SEEN_SCRIPT/, "layout must run the pre-paint script");
+  assert.match(css, /html\[data-preloader-seen="true"\] \[data-preloader\]\s*\{\s*display:\s*none/, "CSS must hide the overlay on a repeat load");
+});
+
+test("Site-wide GSAP layer: mounted once, reduced-motion gated, every ScrollTrigger states start and end", () => {
+  const fx = readFileSync(new URL("../components/studio/ScrollFx.tsx", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  assert.match(layout, /<ScrollFx \/>/, "layout must mount ScrollFx");
+  assert.match(fx, /matchMedia\(\)[\s\S]*"\(prefers-reduced-motion: no-preference\)"/, "effects must only build without reduced motion");
+  assert.match(fx, /mm\?\.revert\(\)/, "effects must be reverted on navigation");
+  const triggers = fx.split("scrollTrigger: {").slice(1);
+  assert.ok(triggers.length >= 4, "expected the footer, drift, reading and rule triggers");
+  for (const block of triggers) {
+    const head = block.slice(0, 600);
+    assert.match(head, /\/\/ start:/, "each ScrollTrigger needs a start comment (Kev's scroll rules)");
+    assert.match(head, /start: "/, "each ScrollTrigger needs an explicit start");
+    assert.match(head, /end: "/, "each ScrollTrigger needs an explicit end");
+  }
+});
+
+test("Inner-page shapes are desktop-only and three.js only loads for a displayed anchor", () => {
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const shapes = readFileSync(new URL("../components/studio/FloatingShapes.tsx", import.meta.url), "utf8");
+  assert.match(css, /@media \(max-width: 760px\) \{ \.page-shapes \{ display: none; \} \}/);
+  assert.match(shapes, /getClientRects\(\)\.length > 0/, "hasAnchors must ignore hidden anchors");
+});
+
 test("Internal links: SURVEY_URL (/contact) is a <Link>, never a full-reload <a>", () => {
   const files = [
     "../components/studio/Shell.tsx",

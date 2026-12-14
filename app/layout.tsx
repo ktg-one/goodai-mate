@@ -9,11 +9,13 @@ import { StudioHeader, StudioFooter } from "@/components/studio/Shell";
 import { LazyMotionProvider } from "@/components/providers/LazyMotionProvider";
 import { PHONE_E164, LEAD_EMAIL } from "@/lib/links";
 import { SITE_URL } from "@/lib/seo";
+import { PRELOADER_SEEN_SCRIPT } from "@/lib/preloader";
 
 // Dynamic imports for client-only components (code-split but still SSR-safe)
 const Preloader = dynamic(() => import("@/components/ui/Preloader").then((m) => m.Preloader));
 const MascotWidget = dynamic(() => import("@/components/studio/MascotWidget").then((m) => m.MascotWidget));
 const SmoothScroll = dynamic(() => import("@/components/studio/SmoothScroll").then((m) => m.SmoothScroll));
+const ScrollFx = dynamic(() => import("@/components/studio/ScrollFx").then((m) => m.ScrollFx));
 const Analytics = dynamic(() => import("@vercel/analytics/next").then((m) => m.Analytics));
 
 export const metadata: Metadata = {
@@ -60,8 +62,11 @@ const localBusinessJsonLd = {
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-AU">
+    // suppressHydrationWarning: the inline script below may add data-preloader-seen to <html> before React hydrates.
+    <html lang="en-AU" suppressHydrationWarning>
       <body>
+        {/* Before first paint: a repeat load in this session skips the splash (lib/preloader.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: PRELOADER_SEEN_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -79,6 +84,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <StudioFooter />
           <MascotWidget />
           <SmoothScroll />
+          <ScrollFx />
         </LazyMotionProvider>
         <Analytics />
       </body>
