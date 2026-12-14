@@ -154,8 +154,8 @@ function intro(animate: boolean) {
   gsap.utils.toArray<HTMLElement>("[data-gsap-intro]").forEach((scope) => {
     if (scope.dataset.introState) return;
     const parts = gsap.utils.toArray<HTMLElement>(scope.querySelectorAll("[data-intro]"));
-    // the 6s CSS failsafe already showed them (stalled hydration): never hide shown copy to replay it
-    const alreadyShown = parts.length > 0 && getComputedStyle(parts[0]).opacity === "1";
+    // the 6s CSS failsafe has started showing them (stalled hydration): never hide shown copy to replay it
+    const alreadyShown = parts.length > 0 && Number.parseFloat(getComputedStyle(parts[0]).opacity) > 0;
     if (!animate || !parts.length || alreadyShown) {
       scope.dataset.introState = "done";
       return;
