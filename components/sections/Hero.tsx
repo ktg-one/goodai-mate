@@ -42,10 +42,11 @@ export function Hero() {
             ease: "none",
             scrollTrigger: {
               trigger: scope,
-              // start: the page's first pixel of scroll. end: 60% of a viewport later, so a short thumb
-              // flick draws it and the full spiral is on screen before the hero leaves.
+              // start: the page's first pixel of scroll. end: once a third of the hero has scrolled past.
+              // On phones the study sits behind the words and fills the hero, so the draw has to finish
+              // while most of the spiral is still on screen (checked at 500px wide on the preview).
               start: "top top",
-              end: () => `+=${Math.round(window.innerHeight * 0.6)}`,
+              end: () => `+=${Math.round(scope.offsetHeight / 3)}`,
               scrub: 1,
               invalidateOnRefresh: true,
             },

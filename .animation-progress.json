@@ -203,6 +203,6 @@
     "type": "scroll/scrub",
     "status": "completed",
     "live": true,
-    "notes": "Whole hero on one pinned, scrubbed ScrollTrigger timeline (Kev 2026-12-14). Labels in/hold/out; every step is one beat placed with relative positions, no counted timings; pin length = timeline duration x VIEWPORTS_PER_BEAT (0.5) x viewport height. Art comes in, held beat, then the art leaves last in first out while the words lift (never fade, so the hero never unpins empty). Mobile: spiral draw scrubbed over 60vh, no pin, no timer. Reduced motion: static hero."
+    "notes": "Whole hero on one pinned, scrubbed ScrollTrigger timeline (Kev 2026-12-14). Labels in/hold/out; every step is one beat placed with relative positions, no counted timings; pin length = timeline duration x VIEWPORTS_PER_BEAT (0.5) x viewport height. Art comes in, held beat, then the art leaves last in first out while the words lift (never fade, so the hero never unpins empty). Mobile: spiral draw scrubbed over the first third of the hero's height, no pin, no timer. Reduced motion: static hero."
   }
 ]

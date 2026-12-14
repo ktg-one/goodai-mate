@@ -84,6 +84,7 @@ const eslintConfig = defineConfig([
           "page-shape-2",
           "page-shape-3",
           "contact-page",
+          "hero-line",
           "gd-panel",
           "gd-pill",
           "gd-round",

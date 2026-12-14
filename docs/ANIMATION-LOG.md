@@ -44,5 +44,5 @@ None in the ledger. Candidates: `/admin-engine` header, `/demo`.
   - hold: one empty beat, the finished hero reads
   - out: arrow note, spiral, study and plant leave, last in first out, while the words lift 48px in a stagger (bottom line first, headline last). The words never fade: fading them left an empty paper panel scrolling past after the pin let go.
 - **Words:** readable the whole way, so a visitor who never scrolls still sees the whole hero and keyboard focus is never on something invisible.
-- **Mobile (760px and under):** no pin and no timer; the spiral draws over the first 60% of a viewport of scroll.
+- **Mobile (760px and under):** no pin and no timer; the spiral draws over the first third of the hero's height of scroll, so it finishes while it is still on screen (the study sits behind the words on phones).
 - **Removed:** the timer that drew the mobile spiral after the intro (`whenIntroDone`).
