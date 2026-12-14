@@ -16,7 +16,8 @@ export function PageShapes({ set }: { set: keyof typeof SETS }) {
   return (
     <span className={`page-shapes page-shapes-${set}`} aria-hidden="true">
       {SETS[set].map(([kind, speed], i) => (
-        <span key={i} data-float-shape={kind} data-drift={speed} className={`page-shape page-shape-${i + 1}`} />
+        // keyed by set and kind: moving between two pages remounts the anchors, so the canvas rebuilds their shapes
+        <span key={`${set}-${i}-${kind}`} data-float-shape={kind} data-drift={speed} className={`page-shape page-shape-${i + 1}`} />
       ))}
     </span>
   );

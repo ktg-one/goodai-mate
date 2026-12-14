@@ -25,20 +25,21 @@ gsap.registerPlugin(ScrollTrigger);
 // Same wait as Reveal.tsx: past the Preloader's 22s CSS failsafe if it never reports ready.
 const PRELOADER_FAILSAFE_MS = 22_500;
 
-function afterPreloader(run: () => void) {
+/** Runs once the Preloader hands over; timedOut is true when it never did and the CSS failsafes have shown the page. */
+function afterPreloader(run: (timedOut: boolean) => void) {
   const html = document.documentElement;
   if (html.dataset.preloaderReady === "true") {
-    run();
+    run(false);
     return () => {};
   }
   const observer = new MutationObserver(() => {
     if (html.dataset.preloaderReady !== "true") return;
     stop();
-    run();
+    run(false);
   });
   const timeout = window.setTimeout(() => {
     stop();
-    run();
+    run(true);
   }, PRELOADER_FAILSAFE_MS);
   function stop() {
     observer.disconnect();
@@ -135,10 +136,10 @@ function ruleDraw() {
         ease: "none",
         scrollTrigger: {
           trigger: heading,
-          // start: the heading reaches 90% of the viewport height. end: it reaches 62%, about a third of a
-          // viewport later, so the rule draws while the heading is being read.
-          start: "top 90%",
-          end: "top 62%",
+          // start: the heading reaches 92% of the viewport height. end: it reaches 42%, half a viewport later,
+          // so the rule draws slowly across the whole time the heading is being read.
+          start: "top 92%",
+          end: "top 42%",
           scrub: 0.6,
         },
       },
@@ -146,11 +147,30 @@ function ruleDraw() {
   });
 }
 
-function intro() {
+// CSS keeps [data-intro] parts unseen until their scope gets data-intro-state (globals.css), on every route,
+// so a client navigation never paints them before GSAP takes over. Parts that hold a control only rise and never
+// fade, so a keyboard user always sees what has focus.
+function intro(animate: boolean) {
   gsap.utils.toArray<HTMLElement>("[data-gsap-intro]").forEach((scope) => {
-    const parts = scope.querySelectorAll<HTMLElement>("[data-intro]");
-    if (!parts.length) return;
-    gsap.from(parts, { y: 48, opacity: 0, duration: 1.5, stagger: 0.12, ease: "power3.out", clearProps: "transform,opacity" });
+    if (scope.dataset.introState) return;
+    const parts = gsap.utils.toArray<HTMLElement>(scope.querySelectorAll("[data-intro]"));
+    // the 6s CSS failsafe already showed them (stalled hydration): never hide shown copy to replay it
+    const alreadyShown = parts.length > 0 && getComputedStyle(parts[0]).opacity === "1";
+    if (!animate || !parts.length || alreadyShown) {
+      scope.dataset.introState = "done";
+      return;
+    }
+    const fades = parts.filter((part) => !part.querySelector("a, button, input, select, textarea"));
+    scope.dataset.introState = "playing";
+    const tl = gsap.timeline({ onComplete: () => { scope.dataset.introState = "done"; } });
+    tl.from(parts, { y: 48, duration: 1.5, stagger: 0.12, ease: "power3.out", clearProps: "transform" }, 0);
+    tl.from(fades, { opacity: 0, duration: 1.5, stagger: 0.12, ease: "power3.out", clearProps: "opacity" }, 0);
+  });
+}
+
+function showIntros() {
+  document.querySelectorAll<HTMLElement>("[data-gsap-intro]").forEach((scope) => {
+    scope.dataset.introState = "done";
   });
 }
 
@@ -160,17 +180,19 @@ export function ScrollFx() {
   useEffect(() => {
     let mm: gsap.MatchMedia | undefined;
     let frame = 0;
-    const stopWaiting = afterPreloader(() => {
+    const stopWaiting = afterPreloader((timedOut) => {
       // one frame so a client navigation's new page has laid out before anything is measured
       frame = requestAnimationFrame(() => {
         mm = gsap.matchMedia();
         mm.add("(prefers-reduced-motion: no-preference)", () => {
-          intro();
+          intro(!timedOut);
           footerWordmark();
           drift();
           ruleDraw();
           return readingProgress();
         });
+        // reduced motion builds nothing above: mark the intros shown so no CSS waits on them
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) showIntros();
         ScrollTrigger.refresh();
       });
     });

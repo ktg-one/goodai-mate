@@ -150,7 +150,8 @@ export function FloatingShapes() {
 
       let items: Item[] = [];
       const sync = () => {
-        const els = Array.from(document.querySelectorAll<HTMLElement>("[data-float-shape]"));
+        // displayed anchors only: a hidden anchor (phone widths) gets no shape, and with none left the loop stops
+        const els = Array.from(document.querySelectorAll<HTMLElement>("[data-float-shape]")).filter((el) => el.getClientRects().length > 0);
         items = items.filter((it) => {
           if (els.includes(it.el)) return true;
           scene.remove(it.group);
@@ -276,7 +277,9 @@ export function FloatingShapes() {
       sync();
       const mo = new MutationObserver(sync);
       mo.observe(document.body, { childList: true, subtree: true });
-      window.addEventListener("resize", resize);
+      // a resize can show or hide anchors (CSS breakpoints) without any DOM change
+      const onResize = () => { resize(); sync(); };
+      window.addEventListener("resize", onResize);
       window.addEventListener("pointermove", onPointer, { passive: true });
       document.addEventListener("visibilitychange", wake);
       motionQuery.addEventListener("change", onMotion);
@@ -286,7 +289,7 @@ export function FloatingShapes() {
       cleanup = () => {
         cancelAnimationFrame(frame);
         mo.disconnect();
-        window.removeEventListener("resize", resize);
+        window.removeEventListener("resize", onResize);
         window.removeEventListener("pointermove", onPointer);
         document.removeEventListener("visibilitychange", wake);
         motionQuery.removeEventListener("change", onMotion);
@@ -304,9 +307,12 @@ export function FloatingShapes() {
 
     const starter = new MutationObserver(() => { if (hasAnchors()) start(); });
     starter.observe(document.body, { childList: true, subtree: true });
+    // anchors hidden on a phone-width load can appear when the window widens, with no DOM change to wake the starter
+    const startOnResize = () => { if (hasAnchors()) start(); };
+    window.addEventListener("resize", startOnResize);
     start();
 
-    return () => { disposed = true; starter.disconnect(); cleanup(); };
+    return () => { disposed = true; starter.disconnect(); window.removeEventListener("resize", startOnResize); cleanup(); };
   }, []);
 
   return (
