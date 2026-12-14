@@ -249,3 +249,14 @@ test("Motion audit B1-B4: one tab stop per service row, no sideways scroll, sket
   assert.doesNotMatch(read("../src/shaders/sketchbook/Sketchbook.tsx"), /tabIndex=\{[^}]*-1[^}]*\}/, "B1: sketchbook controls remain reachable by keyboard after Skip in both modes");
   assert.match(read("../src/shaders/sketchbook/sketchbookDocument.js"), /\.sb-captions,#sketchbook \.sb-tools,#sketchbook \.sb-hint\{position:relative!important;z-index:90!important\}/, "B2X: caption rows ride above the book");
 });
+
+test("Hero: one scroll-driven timeline, relative positions only, pin length from the timeline, no timers", () => {
+  const hero = readFileSync(new URL("../components/sections/Hero.tsx", import.meta.url), "utf8");
+  assert.match(hero, /ScrollTrigger\.create\(\{\s*animation: master/, "the timeline is driven by one ScrollTrigger");
+  assert.match(hero, /end: \(\) => `\+=\$\{Math\.round\(master\.duration\(\) \* VIEWPORTS_PER_BEAT/, "pin length comes from the timeline's own duration");
+  assert.match(hero, /pin: true/);
+  assert.doesNotMatch(hero, /setTimeout|delay:/, "nothing in the hero waits on a clock");
+  // A counted position is a bare number as the third argument, e.g. }, 3.5);  Labels and "<"/">" are fine.
+  assert.doesNotMatch(hero, /\},\s*\d+(\.\d+)?\s*\)/, "no tween is placed at a counted time");
+  assert.match(hero, /prefers-reduced-motion: no-preference/);
+});

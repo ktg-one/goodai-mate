@@ -196,5 +196,13 @@
     "type": "scroll/parallax",
     "status": "completed",
     "notes": "Floating brand shapes (FloatingShapes canvas) on service, blog, contact, policy and 404 pages, each anchor drifted by GSAP ScrollTrigger. Desktop only (CSS hides them to 760px) and FloatingShapes only loads three.js for a displayed anchor, so phones download nothing extra."
+  },
+  {
+    "id": "hero-scroll-timeline",
+    "component": "components/sections/Hero.tsx",
+    "type": "scroll/scrub",
+    "status": "completed",
+    "live": true,
+    "notes": "Whole hero on one pinned, scrubbed ScrollTrigger timeline (Kev 2026-12-14). Labels in/hold/out; every step is one beat placed with relative positions, no counted timings; pin length = timeline duration x VIEWPORTS_PER_BEAT (0.5) x viewport height. Art comes in, held beat, then art and words leave last in first out. Words readable at scroll 0; focus inside the hero after it starts leaving scrolls back to the hold. Mobile: spiral draw scrubbed over 60vh, no pin, no timer. Reduced motion: static hero."
   }
 ]

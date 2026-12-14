@@ -526,6 +526,7 @@ em {
   letter-spacing: -.04em;
   font-weight: 500;
 }
+.hero-line { display: inline-block; }
 .hero h1 em {
   color: var(--rust);
   letter-spacing: -.04em;
