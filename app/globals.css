@@ -418,7 +418,13 @@ em {
   pointer-events: none;
   user-select: none;
   z-index: 0;
+}
+/* The sway lives on the image so the hero timeline owns the wrapper's transform (scale, lift). */
+.hero-growing-branch > img {
   animation: leafSway 9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-growing-branch > img { animation: none; }
 }
 @media (max-width: 760px) {
   .hero-growing-branch {

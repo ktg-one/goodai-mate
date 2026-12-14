@@ -252,11 +252,40 @@ test("Motion audit B1-B4: one tab stop per service row, no sideways scroll, sket
 
 test("Hero: one scroll-driven timeline, relative positions only, pin length from the timeline, no timers", () => {
   const hero = readFileSync(new URL("../components/sections/Hero.tsx", import.meta.url), "utf8");
-  assert.match(hero, /ScrollTrigger\.create\(\{\s*animation: master/, "the timeline is driven by one ScrollTrigger");
-  assert.match(hero, /end: \(\) => `\+=\$\{Math\.round\(master\.duration\(\) \* VIEWPORTS_PER_BEAT/, "pin length comes from the timeline's own duration");
-  assert.match(hero, /pin: true/);
+  const create = hero.match(/ScrollTrigger\.create\(\{([\s\S]*?)\n\s*\}\);/);
+  assert.ok(create, "the timeline is driven by one ScrollTrigger.create");
+  const config = create[1].replace(/\/\/.*$/gm, "");
+  assert.match(config, /animation: master\b/);
+  assert.match(config, /^\s*pin: true,/m, "the hero is pinned (option, not a comment)");
+  assert.match(config, /^\s*scrub: true,/m);
+  assert.match(config, /end: \(\) => `\+=\$\{Math\.round\(master\.duration\(\) \* VIEWPORTS_PER_BEAT/, "pin length comes from the timeline's own duration");
   assert.doesNotMatch(hero, /setTimeout|delay:/, "nothing in the hero waits on a clock");
-  // A counted position is a bare number as the third argument, e.g. }, 3.5);  Labels and "<"/">" are fine.
-  assert.doesNotMatch(hero, /\},\s*\d+(\.\d+)?\s*\)/, "no tween is placed at a counted time");
+
+  // Every timeline call places its step with a string ("label", "<", ">", "<0.3"), never a counted number or a variable.
+  const calls = [...hero.matchAll(/master\.(to|from|fromTo|set|add|addLabel|call)\(/g)];
+  assert.ok(calls.length > 5, "timeline calls found");
+  for (const call of calls) {
+    let depth = 1;
+    let i = (call.index ?? 0) + call[0].length;
+    const start = i;
+    while (depth && i < hero.length) {
+      const ch = hero[i++];
+      if (ch === "(" || ch === "{" || ch === "[") depth++;
+      else if (ch === ")" || ch === "}" || ch === "]") depth--;
+    }
+    const args: string[] = [];
+    let level = 0;
+    let cur = "";
+    for (const ch of hero.slice(start, i - 1)) {
+      if ("({[".includes(ch)) level++;
+      if (")}]".includes(ch)) level--;
+      if (ch === "," && level === 0) { args.push(cur.trim()); cur = ""; } else cur += ch;
+    }
+    if (cur.trim()) args.push(cur.trim());
+    if (call[1] === "addLabel" && args.length === 1) continue; // a bare label sits at the end of the timeline
+    const minArgs = call[1] === "fromTo" ? 4 : call[1] === "addLabel" ? 2 : 3;
+    assert.ok(args.length >= minArgs, `master.${call[1]} has a position: ${args.join(", ")}`);
+    assert.match(args[minArgs - 1], /^"[^"]*"$/, `master.${call[1]} position is a label or relative string, got ${args[minArgs - 1]}`);
+  }
   assert.match(hero, /prefers-reduced-motion: no-preference/);
 });
