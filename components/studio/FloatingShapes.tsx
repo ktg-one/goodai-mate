@@ -34,10 +34,9 @@ export function FloatingShapes() {
     let cleanup = () => {};
     let starting = false;
     let tries = 0;
-    // Only anchors that are displayed count: the inner pages' anchors (PageShapes.tsx) are hidden on phones,
-    // and there three.js should never download.
-    const hasAnchors = () =>
-      Array.from(document.querySelectorAll<HTMLElement>("[data-float-shape]")).some((el) => el.getClientRects().length > 0);
+    // Displayed anchors only (PageShapes hides its anchors on phones, where three.js should never download).
+    const shown = () => Array.from(document.querySelectorAll<HTMLElement>("[data-float-shape]")).filter((el) => el.getClientRects().length > 0);
+    const hasAnchors = () => shown().length > 0;
 
     // Nothing loads (no three.js download, no WebGL context) until a page actually has an anchor.
     const start = async () => {
@@ -150,8 +149,7 @@ export function FloatingShapes() {
 
       let items: Item[] = [];
       const sync = () => {
-        // displayed anchors only: a hidden anchor (phone widths) gets no shape, and with none left the loop stops
-        const els = Array.from(document.querySelectorAll<HTMLElement>("[data-float-shape]")).filter((el) => el.getClientRects().length > 0);
+        const els = shown(); // a hidden anchor gets no shape; with none left the loop stops
         items = items.filter((it) => {
           if (els.includes(it.el)) return true;
           scene.remove(it.group);
@@ -277,8 +275,7 @@ export function FloatingShapes() {
       sync();
       const mo = new MutationObserver(sync);
       mo.observe(document.body, { childList: true, subtree: true });
-      // a resize can show or hide anchors (CSS breakpoints) without any DOM change
-      const onResize = () => { resize(); sync(); };
+      const onResize = () => { resize(); sync(); }; // breakpoints show or hide anchors with no DOM change
       window.addEventListener("resize", onResize);
       window.addEventListener("pointermove", onPointer, { passive: true });
       document.addEventListener("visibilitychange", wake);
@@ -307,8 +304,7 @@ export function FloatingShapes() {
 
     const starter = new MutationObserver(() => { if (hasAnchors()) start(); });
     starter.observe(document.body, { childList: true, subtree: true });
-    // anchors hidden on a phone-width load can appear when the window widens, with no DOM change to wake the starter
-    const startOnResize = () => { if (hasAnchors()) start(); };
+    const startOnResize = () => { if (hasAnchors()) start(); }; // anchors hidden at phone width can appear on widening
     window.addEventListener("resize", startOnResize);
     start();
 
