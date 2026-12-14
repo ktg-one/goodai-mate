@@ -164,7 +164,6 @@ const eslintConfig = defineConfig([
     "public/machine/vendor/**",
     // Agent skills (templates, render scripts), not site code.
     ".claude/**",
-    ".agents/**",
     // Parked copies of removed components (incl. old GSAP VisualStory); not
     // imported or built.
     "docs/components/**",
