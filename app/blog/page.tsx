@@ -5,6 +5,7 @@ import { getPublishedPosts } from "@/lib/instatic";
 import { localBlogImage } from "@/lib/blog-images";
 import { SURVEY_URL } from "@/lib/links";
 import { Reveal } from "@/components/studio/Reveal";
+import { PageShapes } from "@/components/studio/PageShapes";
 import { ogDefaults, twitterDefaults } from "@/lib/seo";
 
 export const revalidate = 60;
@@ -64,6 +65,7 @@ export default async function BlogIndexPage() {
 
   return (
     <article className="detail-page shell blog-page">
+      <PageShapes set="blog" />
       {/* Above the fold: plays once the Preloader exits. */}
       <Reveal className="blog-intro">
         <Link href="/" className="back-link">
@@ -89,10 +91,11 @@ export default async function BlogIndexPage() {
           </div>
 
           <div className="blog-hero-art" aria-hidden="true">
-            <div className="blog-blob blog-blob-1" />
-            <div className="blog-blob blog-blob-2" />
-            <div className="blog-blob blog-blob-3" />
-            <div className="blog-sun-motif" />
+            {/* Layered depth: each layer drifts at its own pace with the scroll (data-drift, ScrollFx.tsx). */}
+            <div className="blog-blob blog-blob-1" data-drift="0.08" />
+            <div className="blog-blob blog-blob-2" data-drift="0.16" />
+            <div className="blog-blob blog-blob-3" data-drift="0.24" />
+            <div className="blog-sun-motif" data-drift="0.3" />
             <Image
               src="/images/drawings/arch.svg"
               alt=""
@@ -107,6 +110,7 @@ export default async function BlogIndexPage() {
               width={190}
               height={520}
               className="blog-branch-overlay"
+              data-drift="0.36"
               unoptimized
             />
           </div>

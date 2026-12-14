@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PRIVACY_EMAIL, PRIVACY_EMAIL_HREF } from "@/lib/links";
 import { ogDefaults, twitterDefaults } from "@/lib/seo";
 import { PolicyMeta } from "@/components/studio/PolicyMeta";
+import { PageShapes } from "@/components/studio/PageShapes";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -23,7 +24,8 @@ export const metadata: Metadata = {
 
 export default function Privacy() {
   return (
-    <article className="shell policy">
+    <article className="shell policy" data-reading-progress="">
+      <PageShapes set="policy" />
       <Link href="/" className="back-link">
         Back to Good’Ai
       </Link>

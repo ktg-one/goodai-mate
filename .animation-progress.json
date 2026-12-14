@@ -179,7 +179,22 @@
     "id": "not-found",
     "component": "app/not-found.tsx",
     "type": "micro-interaction/entrance",
-    "status": "pending",
-    "live": true
+    "status": "completed",
+    "live": true,
+    "notes": "GSAP intro via ScrollFx ([data-gsap-intro]): headline lines, copy and button rise 48px and fade in over 1.5s with a 120ms stagger once the Preloader hands over. Desktop brand shapes drift in from the edges (PageShapes \"lost\"). CSS hides the parts only before hand-over with scripting on and motion allowed; 6s failsafe; reduced motion never builds the timeline."
+  },
+  {
+    "id": "site-wide-gsap-layer",
+    "component": "components/studio/ScrollFx.tsx",
+    "type": "scroll/scrub",
+    "status": "completed",
+    "notes": "Mounted in app/layout.tsx; rebuilt per route after the Preloader, reverted on navigation, gated by gsap.matchMedia(no reduced motion). Footer wordmark rises out of the footer on every page (apostrophe tips in, period lands last); [data-drift] decor parallax (blog hero art layers, article sun, inner-page brand shapes); reading progress line on blog posts and policy pages; policy h2 rules draw as they reach the reading line. Every ScrollTrigger states start/end with a comment."
+  },
+  {
+    "id": "inner-page-shapes",
+    "component": "components/studio/PageShapes.tsx",
+    "type": "scroll/parallax",
+    "status": "completed",
+    "notes": "Floating brand shapes (FloatingShapes canvas) on service, blog, contact, policy and 404 pages, each anchor drifted by GSAP ScrollTrigger. Desktop only (CSS hides them to 760px) and FloatingShapes only loads three.js for a displayed anchor, so phones download nothing extra."
   }
 ]

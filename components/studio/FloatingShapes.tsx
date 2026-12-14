@@ -34,7 +34,9 @@ export function FloatingShapes() {
     let cleanup = () => {};
     let starting = false;
     let tries = 0;
-    const hasAnchors = () => !!document.querySelector("[data-float-shape]");
+    // Displayed anchors only (PageShapes hides its anchors on phones, where three.js should never download).
+    const shown = () => Array.from(document.querySelectorAll<HTMLElement>("[data-float-shape]")).filter((el) => el.getClientRects().length > 0);
+    const hasAnchors = () => shown().length > 0;
 
     // Nothing loads (no three.js download, no WebGL context) until a page actually has an anchor.
     const start = async () => {
@@ -147,7 +149,7 @@ export function FloatingShapes() {
 
       let items: Item[] = [];
       const sync = () => {
-        const els = Array.from(document.querySelectorAll<HTMLElement>("[data-float-shape]"));
+        const els = shown(); // a hidden anchor gets no shape; with none left the loop stops
         items = items.filter((it) => {
           if (els.includes(it.el)) return true;
           scene.remove(it.group);
@@ -273,7 +275,8 @@ export function FloatingShapes() {
       sync();
       const mo = new MutationObserver(sync);
       mo.observe(document.body, { childList: true, subtree: true });
-      window.addEventListener("resize", resize);
+      const onResize = () => { resize(); sync(); }; // breakpoints show or hide anchors with no DOM change
+      window.addEventListener("resize", onResize);
       window.addEventListener("pointermove", onPointer, { passive: true });
       document.addEventListener("visibilitychange", wake);
       motionQuery.addEventListener("change", onMotion);
@@ -283,7 +286,7 @@ export function FloatingShapes() {
       cleanup = () => {
         cancelAnimationFrame(frame);
         mo.disconnect();
-        window.removeEventListener("resize", resize);
+        window.removeEventListener("resize", onResize);
         window.removeEventListener("pointermove", onPointer);
         document.removeEventListener("visibilitychange", wake);
         motionQuery.removeEventListener("change", onMotion);
@@ -301,9 +304,11 @@ export function FloatingShapes() {
 
     const starter = new MutationObserver(() => { if (hasAnchors()) start(); });
     starter.observe(document.body, { childList: true, subtree: true });
+    const startOnResize = () => { if (hasAnchors()) start(); }; // anchors hidden at phone width can appear on widening
+    window.addEventListener("resize", startOnResize);
     start();
 
-    return () => { disposed = true; starter.disconnect(); cleanup(); };
+    return () => { disposed = true; starter.disconnect(); window.removeEventListener("resize", startOnResize); cleanup(); };
   }, []);
 
   return (

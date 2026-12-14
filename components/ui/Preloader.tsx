@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { PRELOADER_SEEN_KEY } from "@/lib/preloader";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -12,7 +13,17 @@ export function Preloader() {
 
     useEffect(() => {
         let disposed = false;
-        document.documentElement.dataset.loading = "true";
+        const html = document.documentElement;
+        // Once per browser session (Kev, 2026-12-14: the site felt janky because every hard load, every
+        // service page, blog post and the contact form, sat behind this 2.2s splash). The inline script in
+        // app/layout.tsx marks a repeat load before first paint, CSS hides the overlay, and here the page
+        // is simply ready: Reveal and ScrollFx start straight away and the browser keeps its scroll position.
+        // The overlay stays mounted but display:none (globals.css), so it is out of view and the a11y tree.
+        if (html.dataset.preloaderSeen === "true") {
+            html.dataset.preloaderReady = "true";
+            return;
+        }
+        html.dataset.loading = "true";
         if (!window.location.hash) window.scrollTo(0, 0);
 
         const windowLoaded = document.readyState === "complete"
@@ -49,13 +60,14 @@ export function Preloader() {
             requestAnimationFrame(() => requestAnimationFrame(() => {
                 if (disposed) return;
                 ScrollTrigger.refresh();
+                try { sessionStorage.setItem(PRELOADER_SEEN_KEY, "1"); } catch { /* storage blocked: the splash shows again next load */ }
                 setIsLoading(false);
             }));
         });
 
         return () => {
             disposed = true;
-            delete document.documentElement.dataset.loading;
+            delete html.dataset.loading;
         };
     }, []);
 

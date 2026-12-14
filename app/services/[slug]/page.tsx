@@ -5,6 +5,7 @@ import { getServiceBySlug, services } from "@/lib/services";
 import { SURVEY_URL } from "@/lib/links";
 import { ogDefaults, twitterDefaults, SITE_URL } from "@/lib/seo";
 import { Reveal } from "@/components/studio/Reveal";
+import { PageShapes } from "@/components/studio/PageShapes";
 
 export function generateStaticParams() {
   return services.map(({ slug }) => ({ slug }));
@@ -60,6 +61,7 @@ export default async function ServicePage({
 
   return (
     <article className="detail-page shell">
+      <PageShapes set="service" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }}
