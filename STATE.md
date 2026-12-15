@@ -5,7 +5,11 @@ surface: goodai-studio
 ---
 # STATE: goodai-studio
 
-## Site-wide GSAP and polish (branch `claude/gsap-site-polish`)
+## Homepage hero, fully ScrollTrigger (branch `claude/hero-scrolltrigger`)
+
+The whole hero now runs on one pinned, scrubbed ScrollTrigger timeline (Kev, 2026-12-14): plant, spiral and arrow come in, one held beat, then the art leaves last in first out while the words lift and stay readable. Steps are placed with labels and relative positions, one beat each, and the pin length is computed from the timeline (`VIEWPORTS_PER_BEAT`), so nothing is counted by hand. Kev has his own way to avoid counting timings that isn't written down in the repo yet; swap it in when he shares it. Mobile draws the spiral on scroll with no pin and no timer.
+
+## Site-wide GSAP and polish (merged to `main` 2026-12-14, PR #362)
 
 GSAP now runs on every page, not just the homepage story: `components/studio/ScrollFx.tsx` (mounted in the layout) lifts the footer wordmark on every page, drifts decor (`data-drift`), draws a reading-progress line on blog posts and policy pages, draws policy heading rules and plays the 404 intro. Desktop brand shapes (`PageShapes.tsx`) now float on service, blog, contact, policy and 404 pages; phones load no three.js for them. The splash plays once per browser session instead of 2.2s on every hard load. `/contact` is centred; the service-page CTA card is sticky from 1024px.
 

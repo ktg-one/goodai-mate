@@ -14,27 +14,9 @@ import { Magnetic } from "@/components/ui/MagneticButton";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Wait for the preloader (html[data-loading]) and the sketchbook <dialog> to be gone, then run once.
-function whenIntroDone(run: () => void): () => void {
-  const root = document.documentElement;
-  let cancelled = false;
-  let timer = 0;
-  const observer = new MutationObserver(() => check());
-  const ready = () => root.dataset.loading !== "true" && !document.querySelector("dialog[open]");
-  const stop = () => {
-    observer.disconnect();
-    document.removeEventListener("close", check, true);
-  };
-  function check() {
-    if (cancelled || timer || !ready()) return;
-    stop();
-    timer = window.setTimeout(() => { if (!cancelled) run(); }, 200);
-  }
-  observer.observe(root, { attributes: true, attributeFilter: ["data-loading"] });
-  document.addEventListener("close", check, true); // dialog "close" does not bubble
-  check();
-  return () => { cancelled = true; window.clearTimeout(timer); stop(); };
-}
+// Scroll room per timeline beat, in viewport heights. Kevin's rule: ~3 viewport heights per
+// animation, a held readable middle, nothing faster than ~1.5 s.
+const VIEWPORTS_PER_BEAT = 0.5;
 
 export function Hero() {
   const heroRef = useRef<HTMLElement>(null);
@@ -46,134 +28,126 @@ export function Hero() {
 
     const media = gsap.matchMedia();
     const ctx = gsap.context(() => {
-      // Mobile (<= 760px): the desktop pin does not run, so draw the spiral once, after the intro.
-      // Handbook: 01-scroll-based/svg-line-draw. Hero words stay static. Reduced motion: no match, finished spiral.
+      // Mobile (<= 760px): no pin. The spiral draws as the hero scrolls up, tied to the scroll like the desktop.
+      // Handbook: 01-scroll-based/svg-line-draw. Reduced motion: no match, finished spiral.
       media.add("(max-width: 760px) and (prefers-reduced-motion: no-preference)", () => {
         const line = scope.querySelector<SVGPathElement>(".hero-study-line");
         if (!line) return;
         const len = line.getTotalLength();
-        let tween: gsap.core.Tween | undefined;
-        gsap.set(line, { strokeDasharray: len, strokeDashoffset: len });
-        const cancel = whenIntroDone(() => {
-          tween = gsap.to(line, { strokeDashoffset: 0, duration: 3, ease: "power3.out" });
-        });
+        const tween = gsap.fromTo(
+          line,
+          { strokeDasharray: len, strokeDashoffset: len },
+          {
+            strokeDashoffset: 0,
+            ease: "none",
+            scrollTrigger: {
+              trigger: scope,
+              // start: the page's first pixel of scroll. end: once a third of the hero has scrolled past.
+              // On phones the study sits behind the words and fills the hero, so the draw has to finish
+              // while most of the spiral is still on screen (checked at 500px wide on the preview).
+              start: "top top",
+              end: () => `+=${Math.round(scope.offsetHeight / 3)}`,
+              scrub: 1,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
         return () => {
-          cancel();
-          tween?.kill();
+          tween.scrollTrigger?.kill();
+          tween.kill();
           gsap.set(line, { clearProps: "strokeDasharray,strokeDashoffset" });
         };
       });
+
       media.add("(min-width: 761px) and (prefers-reduced-motion: no-preference)", () => {
-        const handnote = scope.querySelector<HTMLElement>(".hero-handnote");
-        const study = scope.querySelector<HTMLElement>(".hero-study");
-        const spiralLine = scope.querySelector<SVGPathElement>(".hero-study-line");
-        const handnotePath = scope.querySelector<SVGPathElement>(".hero-handnote svg path");
+        const q = <T extends Element>(sel: string) => scope.querySelector<T>(sel);
+        const handnote = q<HTMLElement>(".hero-handnote");
+        const study = q<HTMLElement>(".hero-study");
+        const spiralLine = q<SVGPathElement>(".hero-study-line");
+        const handnotePath = q<SVGPathElement>(".hero-handnote svg path");
         const branch = branchRef.current;
+        // Lift order for the words: bottom line first, headline last.
+        const words = gsap.utils.toArray<HTMLElement>(
+          [".hero-bottom", ".hero-button", ".hero-description", ".hero-line"].flatMap((sel) =>
+            Array.from(scope.querySelectorAll<HTMLElement>(sel)).reverse()
+          )
+        );
 
         const spiralLen = spiralLine ? spiralLine.getTotalLength() : 0;
         const handnoteLen = handnotePath ? handnotePath.getTotalLength() : 0;
 
-        if (spiralLine) {
-          gsap.set(spiralLine, { strokeDasharray: spiralLen, strokeDashoffset: spiralLen });
-        }
-        if (handnotePath) {
-          gsap.set(handnotePath, { strokeDasharray: handnoteLen, strokeDashoffset: handnoteLen });
-        }
-
         // 1. gsap.timeline - paused: true, ease: "power1.out"
-        const master = gsap.timeline({
-          paused: true,
-          defaults: {
-            ease: "power1.out",
-          },
-          scrollTrigger: {
-            // 2. Scrolltrigger box, start and end
-            trigger: scope,
-            // Starts when the hero's top meets the viewport top. Ends after 300% of viewport height:
-            // in (0-5.5), held readable middle (5.5-6.5), out (6.5-8.5), so every shape has left
-            // before the pin releases and the section's edge can never cut one off mid-stem.
-            start: "top top",
-            end: "+=300%",
+        // No position is a counted number. Every step is one beat (duration 1) and is placed relative
+        // to the step before it: ">" = after it, "<" = with it, "<0.3" = 0.3 beats into it.
+        // Labels name the acts. The scroll length is worked out from the finished timeline below,
+        // so adding or removing a step re-times the whole hero on its own.
+        const master = gsap.timeline({ paused: true, defaults: { ease: "power1.out", duration: 1 } });
 
-            // 3. toggleactions play pause resume reset, toggle class active
-            toggleActions: "play pause resume reset",
-            toggleClass: "active",
-
-            // 4. scrub = true
-            scrub: true,
-
-            // 5. pin = true (just before starting your animations)
-            pin: true,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-          },
-        });
-
-        // 6. animations movement duration
-        // Brand shapes are NOT on this timeline. They own a pin+scrub with
-        // end: "max", so the canvas stays put until the page cannot scroll.
-
-        // Act 1: Plant unfurls on the right
+        // Act 1, in: plant unfurls, then the spiral draws while the study turns, then the arrow note.
+        master.addLabel("in");
         if (branch) {
-          master.fromTo(
-            branch,
+          master.fromTo(branch,
             { clipPath: "inset(100% 0% 0% 0%)", scale: 0.94, opacity: 0 },
-            { clipPath: "inset(0% 0% 0% 0%)", scale: 1, opacity: 0.22, duration: 3 },
-            0
-          );
+            { clipPath: "inset(0% 0% 0% 0%)", scale: 1, opacity: 0.22 }, "in");
         }
-
-        // Act 2: Golden spiral draws + study rotates early alongside the plant
         if (spiralLine) {
-          master.fromTo(
-            spiralLine,
-            { strokeDashoffset: spiralLen },
-            { strokeDashoffset: 0, duration: 3 },
-            0.5
-          );
+          master.fromTo(spiralLine, { strokeDasharray: spiralLen, strokeDashoffset: spiralLen },
+            { strokeDashoffset: 0 }, "<0.3");
         }
         if (study) {
-          master.fromTo(
-            study,
-            { rotation: 0, scale: 0.96 },
-            { rotation: 12, scale: 1.05, duration: 3 },
-            0.5
-          );
+          master.fromTo(study, { rotation: 0, scale: 0.96 }, { rotation: 12, scale: 1.05 }, "<");
         }
-
-        // Act 3: the words are already in place. The hero is the top of the page now (the sketchbook
-        // opens on its own before it), so they must not wait for a scroll.
-
-        // Act 4: Hand-drawn arrow sketches under "Leave it with us."
         if (handnote) {
-          master.fromTo(handnote, { opacity: 0, y: 15 }, { opacity: 1, y: 0, duration: 2 }, 3.0);
+          master.fromTo(handnote, { opacity: 0, y: 15 }, { opacity: 1, y: 0 }, ">");
         }
         if (handnotePath) {
-          master.fromTo(
-            handnotePath,
-            { strokeDashoffset: handnoteLen },
-            { strokeDashoffset: 0, duration: 2 },
-            3.5
-          );
+          master.fromTo(handnotePath, { strokeDasharray: handnoteLen, strokeDashoffset: handnoteLen },
+            { strokeDashoffset: 0 }, "<0.3");
         }
 
-        // Hold: nothing moves from 5.5 to 6.5, so the finished hero reads before anything leaves.
-        // Act 5: exit, in reverse order of arrival (last in, first out), all scrubbed with the pin.
-        // Without this, the shapes froze at their end state and were sliced off by the hero's bottom
-        // edge as it unpinned.
-        if (handnote) {
-          master.to(handnote, { opacity: 0, y: -12, duration: 1.2, ease: "power1.in" }, 6.5);
-        }
+        // Act 2, hold: one empty beat, so the finished hero reads before anything leaves.
+        master.addLabel("hold", ">").to({}, {}, "hold");
+
+        // Act 3, out: the art leaves in reverse order of arrival, scrubbed with the pin, so the
+        // hero's bottom edge never slices a shape off as it unpins. The words lift with it.
+        master.addLabel("out", ">");
+        if (handnote) master.to(handnote, { opacity: 0, y: -12, ease: "power1.in" }, "out");
         if (spiralLine) {
           // The spiral carries on along its own path and leaves from the tail, rather than rewinding.
-          master.to(spiralLine, { strokeDashoffset: -spiralLen, duration: 2, ease: "power1.inOut" }, 6.7);
+          master.to(spiralLine, { strokeDashoffset: -spiralLen, ease: "power1.inOut" }, "<0.2");
         }
-        if (study) {
-          master.to(study, { rotation: 20, scale: 1.1, opacity: 0, duration: 2, ease: "power1.in" }, 6.7);
+        if (study) master.to(study, { rotation: 20, scale: 1.1, opacity: 0, ease: "power1.in" }, "<");
+        if (branch) master.to(branch, { opacity: 0, y: -40, scale: 1.03, ease: "power1.in" }, "<");
+        if (words.length) {
+          // The words lift as the art leaves but stay readable: fading them too left an empty paper
+          // panel scrolling past once the pin let go.
+          master.to(words, { y: -48, ease: "power1.inOut", stagger: { amount: 0.6 } }, "<0.2");
         }
-        if (branch) {
-          master.to(branch, { opacity: 0, y: -40, scale: 1.03, duration: 1.8, ease: "power1.in" }, 6.7);
-        }
+
+        // 2. ScrollTrigger box, start and end
+        const trigger = ScrollTrigger.create({
+          animation: master,
+          trigger: scope,
+          // start: the hero's top meets the viewport top (the top of the page).
+          // end: VIEWPORTS_PER_BEAT viewport heights for every beat on the timeline (about 2.8 viewports
+          // for the 5.6 beats today), so each act gets its scroll room and none plays faster than ~1.5 s.
+          start: "top top",
+          end: () => `+=${Math.round(master.duration() * VIEWPORTS_PER_BEAT * window.innerHeight)}`,
+          // 3. toggleClass active while the pin holds
+          toggleClass: "active",
+          // 4. scrub = true
+          scrub: true,
+          // 5. pin = true (just before starting your animations)
+          pin: true,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        });
+
+        return () => {
+          trigger.kill();
+          master.kill();
+          gsap.set([branch, spiralLine, study, handnote, handnotePath, ...words].filter(Boolean), { clearProps: "all" });
+        };
       });
     }, scope);
 
@@ -188,9 +162,9 @@ export function Hero() {
     <section className="hero shell" ref={heroRef}>
       <div className="hero-copy">
         <h1>
-          Good work.
+          <span className="hero-line">Good work.</span>
           <br />
-          <em>More life.</em>
+          <em className="hero-line">More life.</em>
         </h1>
         <p className="hero-description">
           G&apos;day. Tell us what you need sorted: phone answering, quoting, follow-ups.
