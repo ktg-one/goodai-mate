@@ -85,3 +85,9 @@ test("external anchors open in a new tab with rel=noopener noreferrer", () => {
     }
   }
 });
+test("contact form hands keyboard focus back after a submit (the disabled button drops it)", () => {
+  const card = fs.readFileSync(path.join(process.cwd(), "components/studio/SussTheFussCard.tsx"), "utf-8");
+  assert.match(card, /<button ref=\{submitRef\} type="submit"/, "submit button needs the ref focus returns to on an error");
+  assert.match(card, /<div ref=\{noteRef\} tabIndex=\{-1\}[^>]*role="status"/, "success note must be focusable and stay a status region");
+  assert.match(card, /if \(submitted\) noteRef\.current\?\.focus\(\);\s*else if \(error\) submitRef\.current\?\.focus\(\);/);
+});

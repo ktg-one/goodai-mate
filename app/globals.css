@@ -2521,7 +2521,8 @@ em {
   letter-spacing: -.02em;
   color: var(--ink);
 }
-.suss-question-title:focus:not(:focus-visible) {
+.suss-question-title:focus:not(:focus-visible),
+.suss-success-note:focus:not(:focus-visible) {
   outline: none;
 }
 .suss-question .suss-chip {

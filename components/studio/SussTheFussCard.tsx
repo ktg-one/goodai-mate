@@ -5,7 +5,7 @@
 // own words and asks where to send the fix. The questions are fixed (see
 // lib/suss-interview.ts); no model writes any of this.
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { m, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2, Sparkles } from "lucide-react";
@@ -43,6 +43,16 @@ export function SussTheFussCard() {
       node.focus();
     }
   }, []);
+  // The submit button is disabled while sending, which drops keyboard focus to <body>.
+  // Put it back: on the confirmation when the enquiry went, on the button when it can be retried.
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const noteRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (submitting || (active && active !== document.body && active !== submitRef.current)) return;
+    if (submitted) noteRef.current?.focus();
+    else if (error) submitRef.current?.focus();
+  }, [submitted, submitting, error]);
 
   const total = QUESTION_KEYS.length;
   const atSummary = step >= total;
@@ -261,7 +271,7 @@ export function SussTheFussCard() {
                   placeholder="Mobile number or email"
                   className="suss-input"
                 />
-                <button type="submit" disabled={submitting || submitted} className={`button suss-submit ${submitted ? "is-sorted" : ""}`}>
+                <button ref={submitRef} type="submit" disabled={submitting || submitted} className={`button suss-submit ${submitted ? "is-sorted" : ""}`}>
                   {submitted ? (
                     <>
                       <span>Sorted</span>
@@ -321,7 +331,7 @@ export function SussTheFussCard() {
         )}
 
         {submitted && (
-          <div className="suss-success-note" role="status" aria-live="polite">
+          <div ref={noteRef} tabIndex={-1} className="suss-success-note" role="status" aria-live="polite">
             <p>
               <strong>Too easy, mate. We’ve got it.</strong> Knock off early. We’ll take a proper look at what’s eating your week and get back to you today.
             </p>
