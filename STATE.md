@@ -1,9 +1,13 @@
 ---
-updated: 2026-12-14
-by: Claude (thread)
+updated: 2026-12-18
+by: Palette
 surface: goodai-studio
 ---
 # STATE: goodai-studio
+
+## Contact interview question hints
+
+The focused question heading exposes its progress and any selection hint. Verified keyboard navigation in Chrome at 390px and 1440px. Build and lint passed. The Windows test run passed 154 of 155 tests. The blog-image mirror test failed on an absolute preload path.
 
 ## Homepage hero, fully ScrollTrigger (branch `claude/hero-scrolltrigger`)
 

@@ -168,10 +168,16 @@ export function SussTheFussCard() {
         <AnimatePresence mode="wait" initial={false}>
           {question ? (
             <m.div key={question.key} role="group" aria-labelledby="suss-question-title" className="suss-step suss-question" {...slide}>
-              <h2 id="suss-question-title" aria-describedby="suss-progress-label" ref={setHeading} tabIndex={-1} className="suss-question-title">
+              <h2
+                id="suss-question-title"
+                aria-describedby={question.hint ? "suss-progress-label suss-question-hint" : "suss-progress-label"}
+                ref={setHeading}
+                tabIndex={-1}
+                className="suss-question-title"
+              >
                 {question.title}
               </h2>
-              {question.hint && <p className="step-optional">{question.hint}</p>}
+              {question.hint && <p id="suss-question-hint" className="step-optional">{question.hint}</p>}
               {question.options.length > 0 && (
                 <div className="suss-chips pr-32 md:pr-0">
                   {question.options.map((option) => {
