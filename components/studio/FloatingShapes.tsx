@@ -220,12 +220,14 @@ export function FloatingShapes() {
         pointer.y += ((reduce ? 0 : pointer.ty) - pointer.y) * 0.02;
         if (reduce) { pointer.x = 0; pointer.y = 0; }
         let anyBlob = false;
+        let anyVisible = false;
         for (const it of items) {
           const r = it.el.getBoundingClientRect();
           const size = r.height;
           const visible = size > 0 && r.bottom > -size && r.top < h + size && r.right > -size && r.left < w + size;
           it.group.visible = visible;
           if (!visible) continue;
+          anyVisible = true;
           const opacity = Number(getComputedStyle(it.el).opacity);
           it.mats.forEach((m) => { m.opacity = opacity; });
           const bob = Math.sin(t / 5 + it.phase) * size * 0.008; // faint ~31 s breathing between breezes
@@ -259,8 +261,15 @@ export function FloatingShapes() {
           p.needsUpdate = true;
           blobGeo.computeVertexNormals();
         }
-        renderer.render(scene, camera);
+        // Perf: with every shape scrolled out of view (most of the homepage below ~830vh, the lower half of
+        // long blog posts) the scene is empty, yet each frame still paid for the 2048x2048 VSM shadow pass,
+        // its 16-sample blur and a full-viewport draw. An empty scene always renders the same transparent
+        // frame, so draw it once (that also wipes the last shapes and shadows) and skip the GPU work until a
+        // shape is back in range. Canvas resizes clear the buffer to the same transparent frame.
+        if (anyVisible || !drewEmpty) renderer.render(scene, camera);
+        drewEmpty = !anyVisible;
       };
+      let drewEmpty = false;
 
       // Shapes track their anchors through scrolling and ScrollTrigger, so draw every frame (paused when the tab is hidden).
       let frame = 0;
