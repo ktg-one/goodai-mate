@@ -24,6 +24,12 @@ const full: Answers = {
   owner: "me",
 };
 
+test("the costs question tells visitors they can choose multiple answers", () => {
+  const question = questionFor("costs", EMPTY_ANSWERS);
+  assert.equal(question.multiple, true);
+  assert.match(question.hint ?? "", /every|all|multiple|more than one/i);
+});
+
 test("every headache has its own follow-up options with unique ids", () => {
   const headacheIds = new Set(HEADACHES.map((headache) => headache.id));
   assert.equal(headacheIds.size, HEADACHES.length);
