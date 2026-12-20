@@ -50,7 +50,7 @@ test("the mirror saves a normalized proxy target even after another image fails 
     };
   `);
   const script = new URL("../scripts/mirror-blog-images.mjs", import.meta.url);
-  const result = spawnSync(process.execPath, ["--import", preload, fileURLToPath(script)], {
+  const result = spawnSync(process.execPath, ["--import", pathToFileURL(preload).href, fileURLToPath(script)], {
     cwd: root,
     env: { ...process.env, INSTATIC_BLOG_IMAGES_URL: endpoint },
     encoding: "utf8",
