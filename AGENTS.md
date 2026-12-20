@@ -3,6 +3,8 @@
 Next.js 16 · React 19 · TS · Tailwind v4 · Framer Motion · GSAP · Radix.
 Marketing site. Keep `Good'Ai` spelling. Never invent testimonials, outcomes, pricing, or compliance claims. CTAs use the site's central intake link only.
 
+Where code, contracts and design live: `CONTEXT.md` (root router). Current state: `STATE.md`.
+
 ## Rules
 
 - Don't revert user changes or touch unrelated files.
