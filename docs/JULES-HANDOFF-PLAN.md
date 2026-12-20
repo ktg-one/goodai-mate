@@ -1,6 +1,7 @@
 # Jules Step-by-Step Implementation Plan (`goodai-studio`)
 
 > **Guardrails for Jules**:
+> - Use `.jules/palette.md` for Palette and `.jules/bolt.md` for Bolt. Keep `.jules` lowercase; Windows treats differently cased paths as the same path.
 > - Canonical tokens live in `app/goodai-tokens.css` (and `brand-guide/goodai-tokens.css`) + `DESIGN.md` / `brand-guide/WEBSITE-DESIGN-TOKENS.md`.
 > - Keep `Good'Ai` spelling. Never invent testimonials, outcomes, pricing, or certifications.
 > - All CTAs must use centralized links from `lib/links.ts`.
